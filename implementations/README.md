@@ -1,5 +1,21 @@
-# 实现指导
+---
+id: "implementation-index"
+kind: "index"
+status: "complete"
+evidence_level: "source-reviewed"
+reviewed_on: "2026-11-05"
+owner_role: "serving-optimization-maintainers"
+related: ["impl-async-dispatch", "impl-dfx", "impl-resident-buffers", "impl-shape-region", "impl-ascend-pipeline", "impl-state-layout", "impl-goal-package"]
+sources: []
+tags: []
+---
 
-本目录描述优化卡在 PyPTO、runtime、CANN、编译器、kernel 和服务实现中的落地方式。
+# 技术栈实施
 
-实现指导引用具体技术接口时，应同时标注版本、适用模型或硬件范围，以及需要重新验证的部分。
+同一通用优化可以有多套实施。调用前核查接口对象、commit、资源与错误/完成语义。
+
+- [Runtime / Simpler](runtime-simpler/README.md)
+- [PyPTO](pypto/README.md)
+- [Ascend](ascend/README.md)
+- [模型状态](model-specific/README.md)
+- 集成适配说明将在后续补充。
