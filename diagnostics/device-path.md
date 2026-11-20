@@ -5,8 +5,8 @@ status: "linked"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["opt-critical-path-attribution", "opt-m04", "opt-m05", "opt-region-boundary"]
-sources: ["references/source-registry.md#src-serving", "references/source-registry.md#src-simpler", "references/source-registry.md#src-lib", "references/source-registry.md#src-playground"]
+related: ["opt-critical-path-attribution", "opt-task-granularity", "opt-cube-tile-budget", "opt-region-boundary"]
+sources: []
 tags: ["device-path"]
 ---
 

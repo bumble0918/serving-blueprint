@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-measurement", "diag-decode-idle", "diag-state-maintenance", "opt-m04", "opt-job-critical-path"]
+related: ["dom-measurement", "diag-decode-idle", "diag-state-maintenance", "opt-task-granularity", "opt-job-critical-path"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/debug-and-tune/dependency-and-scheduling.md", "https://github.com/hw-native-sys/pypto-serving/blob/61b350e01a57afe9aea4a15af648f3a09f170049/docs/developer-guide/profile.md"]
 tags: ["measurement", "critical-path-attribution"]
 ---

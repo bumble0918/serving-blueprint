@@ -1,16 +1,16 @@
 ---
-id: "opt-m03"
+id: "opt-streaming-state"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m10", "opt-buffer-lifetime", "opt-attention-execution"]
+related: ["dom-kernels", "opt-reduction-decomposition", "opt-buffer-lifetime", "opt-attention-execution"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/paged_attention_pypto.md", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m03", "online-softmax", "scratch", "streaming-reduction"]
 ---
 
-# M03 流式归约与有界 scratch：保留充分统计量
+# 流式归约与有界 Scratch
 
 来源方法编号：M03；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

@@ -1,16 +1,16 @@
 ---
-id: "opt-m01"
+id: "opt-shared-preprocessing"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m05", "opt-m07"]
+related: ["dom-kernels", "opt-cube-tile-budget", "opt-physical-layout"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/optimization.md#13-stream-a-weight-once-not-once-per-token-block", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m01", "reuse", "preprocessing", "activation-quantization"]
 ---
 
-# M01 共享重复预处理：选择复用域再选择存储
+# 共享重复预处理
 
 来源方法编号：M01；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

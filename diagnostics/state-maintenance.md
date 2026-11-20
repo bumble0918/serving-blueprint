@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["chain-state-churn", "opt-stable-state-slots", "impl-state-layout", "opt-prefix-state-budget", "opt-buffer-lifetime", "diag-decode-idle", "exp-qwen-report"]
-sources: ["references/source-registry.md#src-qwen-report", "references/source-registry.md#src-serving", "references/source-registry.md#src-playground"]
+sources: []
 tags: ["state", "batch-churn", "copy-bytes", "itl"]
 ---
 

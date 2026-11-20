@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["opt-prefix-state-budget", "opt-tool-wait-retention"]
-sources: ["references/source-registry.md#src-playground", "references/source-registry.md#src-qwen-report"]
+sources: []
 tags: ["shared-prefix"]
 ---
 

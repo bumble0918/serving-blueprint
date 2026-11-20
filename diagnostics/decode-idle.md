@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["chain-decode-pipeline", "opt-host-device-overlap", "opt-dispatch-amortization", "opt-bounded-inflight", "diag-device-path", "diag-state-maintenance", "impl-dfx"]
-sources: ["references/source-registry.md#src-serving", "references/source-registry.md#src-simpler", "references/source-registry.md#src-shared-skills", "references/source-registry.md#src-pypto"]
+sources: []
 tags: ["decode", "host-gap", "async"]
 ---
 

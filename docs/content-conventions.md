@@ -1,6 +1,12 @@
 # 内容维护约定
 
-Blueprint 中的内容按使用场景、问题诊断、优化机制、技术实现、操作流程和验证要求组织。新增内容应放在能表达其主要职责的目录中，避免在多个目录复制同一段正文。
+Blueprint 中的内容按使用场景、问题诊断、优化机制、技术实现、操作流程和验证要求组织。仓库根目录 `SKILL.md` 是唯一 Agent 入口，新增方法应放在能表达其主要职责的目录中，再由根入口路由，避免在多个目录复制同一段正文。
+
+## Skill 资源边界
+
+Blueprint 作为 [Infra Playground](https://github.com/co-agent-serving/infra-playground.git) 的 Skill Module 安装时，整个仓库会进入 `.agents/skills/serving-blueprint/`。根 `SKILL.md` 负责路由，`references/` 保存跨领域方法目录，`scripts/` 保存可复用的证据处理工具。文档之间使用相对于 Blueprint 根目录的链接，工具使用外部传入的证据目录。
+
+目录内不新增嵌套 `SKILL.md`，避免同一知识被安装为多个自动 Skill。需要独立触发条件时，先在根入口增加路由，再把详细方法放到 references 或现有领域目录。
 
 ## 条目关系
 

@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["chain-decode-pipeline", "diag-decode-idle", "opt-host-device-overlap", "impl-async-dispatch", "diag-state-maintenance"]
-sources: ["references/source-registry.md#src-serving", "references/source-registry.md#src-pypto", "references/source-registry.md#src-simpler"]
+sources: []
 tags: []
 ---
 

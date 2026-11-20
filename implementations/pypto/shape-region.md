@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["opt-shape-buckets", "opt-region-boundary"]
-sources: ["references/source-registry.md#src-pypto", "references/source-registry.md#src-lib"]
+sources: []
 tags: ["pypto"]
 ---
 

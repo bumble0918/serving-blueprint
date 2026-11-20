@@ -5,8 +5,8 @@ status: "linked"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["opt-m02", "opt-m05", "opt-m07"]
-sources: ["references/source-registry.md#src-pto-isa", "references/source-registry.md#src-ptoas", "references/source-registry.md#src-lib"]
+related: ["opt-matrix-mapping", "opt-cube-tile-budget", "opt-physical-layout"]
+sources: []
 tags: ["ascend"]
 ---
 

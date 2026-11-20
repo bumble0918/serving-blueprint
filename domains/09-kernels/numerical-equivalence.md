@@ -1,16 +1,16 @@
 ---
-id: "opt-m08"
+id: "opt-numerical-equivalence"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m06", "opt-quantization"]
+related: ["dom-kernels", "opt-native-primitives", "opt-quantization"]
 sources: ["https://github.com/hw-native-sys/pypto/blob/15b212fcb69fc5133a2b288fc2f07637653c1daa/docs/en/dev/fp4.md#numerical-cast-constraints", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/deepseek_v4_flash_mtp/decode_optimization.md#keep-the-goldens-computation-order-identical-to-the-kernels", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m08", "precision", "rounding", "subnormal", "numerical-contract"]
 ---
 
-# M08 有数值论证的精度缩减与算术替换
+# 数值等价与精度缩减
 
 来源方法编号：M08；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

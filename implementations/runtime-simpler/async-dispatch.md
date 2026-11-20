@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["chain-decode-pipeline", "opt-host-device-overlap", "wf-device-plan"]
-sources: ["references/source-registry.md#src-pypto", "references/source-registry.md#src-simpler", "references/source-registry.md#src-serving"]
+sources: []
 tags: ["pypto", "simpler", "async", "result", "wait"]
 ---
 

@@ -1,16 +1,16 @@
 ---
-id: "opt-m05"
+id: "opt-cube-tile-budget"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m01", "opt-m09", "opt-hardware-pipeline"]
+related: ["dom-kernels", "opt-shared-preprocessing", "opt-selective-fusion", "opt-hardware-pipeline"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/debug-and-tune/cube-tile-tuning.md#read-the-compiler-memory-report-correctly", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m05", "tiling", "mat", "acc", "vec", "pipeline-depth"]
 ---
 
-# M05 分块、活跃资源与流水深度联合调节
+# Cube Tile Budget
 
 来源方法编号：M05；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

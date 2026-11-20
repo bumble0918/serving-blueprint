@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-model-execution", "opt-expert-placement", "opt-comm-overlap", "opt-m05"]
+related: ["dom-model-execution", "opt-expert-placement", "opt-comm-overlap", "opt-cube-tile-budget"]
 sources: ["https://github.com/hw-native-sys/pypto-serving/blob/61b350e01a57afe9aea4a15af648f3a09f170049/docs/developer-guide/model-integration.md#define-the-model-contract", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/deepseek_v4_flash_mtp/decode_optimization.md#23-moe-two-independent-problems"]
 tags: ["model-execution", "moe", "dispatch", "combine", "grouped-gemm"]
 ---

@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["scn-decode-gaps", "diag-decode-idle", "opt-host-device-overlap", "impl-async-dispatch", "wf-baseline-acceptance", "wf-device-plan", "exp-qwen-report"]
-sources: ["references/source-registry.md#src-pypto", "references/source-registry.md#src-simpler", "references/source-registry.md#src-serving", "references/source-registry.md#src-qwen-report"]
+sources: []
 tags: ["chain", "decode", "runtime"]
 ---
 
