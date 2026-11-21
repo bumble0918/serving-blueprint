@@ -12,6 +12,7 @@
 - `validation`：
 - `operator`：
 - `status`：
+- `benchmark_stage`：`1-contract` / `2-fixed` / `3-trace` / `4-analysis` / `5-accept`（如适用）
 
 ## 目标与合同
 
@@ -19,6 +20,11 @@
 - 质量要求：
 - 负载：
 - 资源和拓扑：
+- P/D 部署模式：`pd-hybrid` / `pd-disaggregated`，确认依据：
+- benchmark 工具、数据集、seed 和 artifact：
+- 输入/输出/batch 测试矩阵：
+- 性能目标来源：用户目标 / vLLM-Ascend reference / exploratory：
+- 目标指标、目标值、允许差异和晋级条件：
 - 明确约束：
 
 ## 身份
@@ -48,6 +54,10 @@
 
 - 正确性：
 - 性能：
+- 性能有效性：`submission_valid`、成功/错误/拒绝/取消/未完成：
+- 实际输入/输出 token、TTFT、TTST、ITL、P50/P90/P99、吞吐和 goodput：
+- 目标执行 batch、客户端 concurrency、observed effective batch、有效行和 padding：
+- 缓存冷热、理论/实际命中、P/D 事件和资源分母：
 - 资源：
 - profiling 变化：
 - 统计和测量边界：

@@ -20,8 +20,11 @@
 | 多卡和通信 | `diagnostics/comm-stall.md`、`diagnostics/pypto-serving-profiling.md` | `domains/10-parallel-comm/`、`domains/11-distributed/` |
 | device operator 热点 | `diagnostics/kernel-bottleneck.md` | `domains/09-kernels/` |
 | 编译、容量和依赖 | `diagnostics/compile-runtime.md` | `domains/04-runtime/`、`domains/08-compilation/` |
-| baseline、vLLM benchmark 或 AISBench 异常 | `diagnostics/serving-benchmark.md` | `implementations/pypto/serving-tools.md`、`validation/accuracy-evaluation.md` |
+| baseline、vLLM benchmark 或 AISBench 异常 | `diagnostics/serving-benchmark.md` | `references/serving-optimization-catalog.md`、`validation/accuracy-evaluation.md` |
+| Serving 性能测评 | `diagnostics/serving-benchmark.md` | `workflows/serving-benchmark.md`、`validation/serving-e2e.md` |
 
 ## 关联目录
 
 具体内容按上述路径关联 `diagnostics/`、`domains/`、`implementations/`、`workflows/`、`validation/`、`feedback/` 和 `experiments/`。
+
+性能测评只按当前阶段加载 [Serving Benchmark 参考资料](../../references/serving-benchmark/README.md)：合同和预检、固定长度、AgentX 轨迹或结果分析。固定长度场景是诊断代理；正式性能和验收回到同一份 AgentX/服务合同。

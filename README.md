@@ -12,6 +12,8 @@ Serving Blueprint 是面向 PyPTO Serving 的知识与流程骨架，帮助 Agen
 4. 阅读场景对应的诊断、优化领域、实现、工作流和验证说明。
 5. 使用反馈目录记录具体尝试，并将经过整理的结果沉淀到 experiments。
 
+Serving 性能测评属于已有代码优化场景的 benchmark 子路径，从 [Serving Benchmark 诊断](diagnostics/serving-benchmark.md) 和 [Serving Benchmark 工作流](workflows/serving-benchmark.md) 开始；按五个阶段读取 `references/serving-benchmark/` 中的对应资料。
+
 ## 目录
 
 - [场景](scenarios/README.md)：从任务目标选择入口。
@@ -19,6 +21,7 @@ Serving Blueprint 是面向 PyPTO Serving 的知识与流程骨架，帮助 Agen
 - [优化领域](domains/README.md)：存放优化卡片。
 - [实现指导](implementations/README.md)：描述 PyPTO、runtime、CANN、编译和 kernel 等技术实现。
 - [工作流](workflows/README.md)：串联多个步骤和目录。
+- [Serving Benchmark 工作流](workflows/serving-benchmark.md)：组织固定长度验证、AgentX 轨迹测评、分析和验收。
 - [验证](validation/README.md)：定义正确性、性能和交付验收。
 - [反馈](feedback/README.md)：记录一次尝试的过程和决定。
 - [案例](experiments/README.md)：保存经过整理的实际案例。
