@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-compilation", "opt-m09", "opt-model-compilation", "opt-dependency-scope"]
+related: ["dom-compilation", "opt-selective-fusion", "opt-model-compilation", "opt-dependency-scope"]
 sources: ["https://github.com/hw-native-sys/pypto/blob/15b212fcb69fc5133a2b288fc2f07637653c1daa/docs/en/user/execution/00-compile.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/debug-and-tune/performance-tuning.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/optimization.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/deepseek_v4_flash_mtp/decode_optimization.md#43-collapse-l2-submissions"]
 tags: ["compilation", "region", "fusion", "critical-path", "predecessors"]
 ---

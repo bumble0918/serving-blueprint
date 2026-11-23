@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-model-execution", "opt-paged-kv", "opt-m02", "opt-m03", "opt-hardware-pipeline"]
+related: ["dom-model-execution", "opt-paged-kv", "opt-matrix-mapping", "opt-streaming-state", "opt-hardware-pipeline"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/paged_attention_pypto.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/optimization.md#21-attention-four-in-house-shapes-then-a-vendor-kernel", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/deepseek_v4_flash_mtp/decode_optimization.md#21-attention-make-the-gather-disappear"]
 tags: ["model-execution", "attention", "paged-attention", "online-softmax", "gqa"]
 ---

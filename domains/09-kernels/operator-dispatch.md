@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-model-compilation", "opt-m06", "opt-m07", "opt-attention-execution"]
+related: ["dom-kernels", "opt-model-compilation", "opt-native-primitives", "opt-physical-layout", "opt-attention-execution"]
 sources: ["https://github.com/hw-native-sys/pypto-serving/blob/61b350e01a57afe9aea4a15af648f3a09f170049/pypto_serving/model/common/runner/buffer_set.py", "https://github.com/hw-native-sys/pypto-serving/blob/61b350e01a57afe9aea4a15af648f3a09f170049/pypto_serving/model/common/runner/l3_dispatch.py", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/optimization.md#21-attention-four-in-house-shapes-then-a-vendor-kernel", "https://github.com/hw-native-sys/pypto/blob/15b212fcb69fc5133a2b288fc2f07637653c1daa/docs/en/user/execution/00-compile.md"]
 tags: ["kernels", "operator-dispatch", "abi", "extern", "fallback"]
 ---

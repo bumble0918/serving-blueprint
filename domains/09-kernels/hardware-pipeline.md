@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m03", "opt-m05", "opt-attention-execution", "opt-host-device-overlap"]
+related: ["dom-kernels", "opt-streaming-state", "opt-cube-tile-budget", "opt-attention-execution", "opt-host-device-overlap"]
 sources: ["https://github.com/hw-native-sys/simpler/blob/31f9e72ee6832cd198b77df18c1c305e7fd83676/docs/hardware/chip-architecture.md", "https://github.com/hw-native-sys/pypto/blob/15b212fcb69fc5133a2b288fc2f07637653c1daa/docs/en/dev/passes/30-skew_cross_core_pipeline.md", "https://github.com/hw-native-sys/pto-isa/blob/f83d4b7e4be0a4ca9805944ae2d9ce8c84e581f7/.claude/skills/pto-isa-flash-atten-a3-pipeline/SKILL.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/debug-and-tune/cube-tile-tuning.md"]
 tags: ["kernels", "ascend", "cube", "vector", "mte", "fifo", "pipeline"]
 ---

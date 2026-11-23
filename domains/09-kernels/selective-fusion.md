@@ -1,16 +1,16 @@
 ---
-id: "opt-m09"
+id: "opt-selective-fusion"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-region-boundary", "opt-m01", "opt-m05"]
+related: ["dom-kernels", "opt-region-boundary", "opt-shared-preprocessing", "opt-cube-tile-budget"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/optimization.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/debug-and-tune/cube-tile-tuning.md#decouple-conflicting-fragments", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m09", "fusion", "split", "predecessors", "alias-lifetime"]
 ---
 
-# M09 选择融合或拆分：同时计资源与前驱
+# 选择性融合与拆分
 
 来源方法编号：M09；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

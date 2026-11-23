@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-memory", "opt-hardware-pipeline", "opt-m05", "opt-m07"]
+related: ["dom-memory", "opt-hardware-pipeline", "opt-cube-tile-budget", "opt-physical-layout"]
 sources: ["https://github.com/hw-native-sys/pypto/blob/15b212fcb69fc5133a2b288fc2f07637653c1daa/docs/en/dev/language/05-cache-policy.md", "https://github.com/hw-native-sys/simpler/blob/31f9e72ee6832cd198b77df18c1c305e7fd83676/docs/hardware/cache-coherency.md"]
 tags: ["memory", "ascend", "cache", "coherency", "l2"]
 ---

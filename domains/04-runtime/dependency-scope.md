@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-runtime", "opt-host-device-overlap", "opt-m04", "opt-m09", "opt-hardware-pipeline"]
+related: ["dom-runtime", "opt-host-device-overlap", "opt-task-granularity", "opt-selective-fusion", "opt-hardware-pipeline"]
 sources: ["https://github.com/hw-native-sys/pypto/blob/15b212fcb69fc5133a2b288fc2f07637653c1daa/docs/en/dev/language/02-manual_dependencies.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/debug-and-tune/dependency-and-scheduling.md"]
 tags: ["runtime", "dependency", "synchronization", "alias"]
 ---

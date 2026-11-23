@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-measurement", "opt-cost-admission", "opt-quantization", "opt-m03"]
+related: ["dom-measurement", "opt-cost-admission", "opt-quantization", "opt-streaming-state"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/debug-and-tune/performance-tuning.md"]
 tags: ["measurement", "cost-lower-bound"]
 ---

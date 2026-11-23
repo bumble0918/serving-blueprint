@@ -1,16 +1,16 @@
 ---
-id: "opt-m06"
+id: "opt-native-primitives"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m07", "opt-m08", "opt-operator-dispatch"]
+related: ["dom-kernels", "opt-physical-layout", "opt-numerical-equivalence", "opt-operator-dispatch"]
 sources: ["https://github.com/hw-native-sys/pypto/blob/15b212fcb69fc5133a2b288fc2f07637653c1daa/docs/en/dev/fp4.md", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m06", "native-primitive", "fp4", "alias", "cast"]
 ---
 
-# M06 暴露受支持的硬件原语与数值表示
+# 受支持的硬件原语与数值表示
 
 来源方法编号：M06；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

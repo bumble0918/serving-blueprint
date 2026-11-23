@@ -1,16 +1,16 @@
 ---
-id: "opt-m10"
+id: "opt-reduction-decomposition"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m03", "opt-m02", "opt-m08"]
+related: ["dom-kernels", "opt-streaming-state", "opt-matrix-mapping", "opt-numerical-equivalence"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/deepseek_v4_flash_mtp/decode_optimization.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/paged_attention_pypto.md", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m10", "reduction", "split-merge", "normalization", "axis-mapping"]
 ---
 
-# M10 归约分解与轴映射：选择有效部分状态
+# 归约分解与轴映射
 
 来源方法编号：M10；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["diagnostic-index", "domain-index", "implementation-index"]
-sources: ["references/source-registry.md#src-playground", "references/source-registry.md#src-perf", "references/source-registry.md#src-qwen-report"]
+sources: []
 tags: []
 ---
 

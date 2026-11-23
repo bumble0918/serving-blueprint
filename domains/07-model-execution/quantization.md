@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-model-execution", "opt-m06", "opt-m07", "opt-m08", "opt-attention-execution"]
+related: ["dom-model-execution", "opt-native-primitives", "opt-physical-layout", "opt-numerical-equivalence", "opt-attention-execution"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/deepseek_v4_flash_mtp/decode_optimization.md#freeze-the-deployment-contract-first", "https://github.com/hw-native-sys/pypto-serving/blob/61b350e01a57afe9aea4a15af648f3a09f170049/docs/models/deepseek-v4/mtp.md#checkpoint-conversion", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/optimization.md#23-compressing-the-kv-cache-and-what-the-toolchain-forbids"]
 tags: ["model-execution", "quantization", "w8a8", "kv-quantization", "quality"]
 ---

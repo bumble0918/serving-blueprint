@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["diag-decode-idle", "diag-device-path"]
-sources: ["references/source-registry.md#src-simpler", "references/source-registry.md#src-shared-skills", "references/source-registry.md#src-serving"]
+sources: []
 tags: ["runtime-simpler"]
 ---
 

@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
 related: ["opt-buffer-lifetime", "opt-persistent-metadata"]
-sources: ["references/source-registry.md#src-serving", "references/source-registry.md#src-pypto"]
+sources: []
 tags: ["pypto"]
 ---
 

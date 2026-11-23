@@ -1,16 +1,16 @@
 ---
-id: "opt-m07"
+id: "opt-physical-layout"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m06", "opt-m01", "opt-operator-dispatch"]
+related: ["dom-kernels", "opt-native-primitives", "opt-shared-preprocessing", "opt-operator-dispatch"]
 sources: ["https://github.com/hw-native-sys/pypto/blob/15b212fcb69fc5133a2b288fc2f07637653c1daa/docs/en/dev/fp4.md", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/qwen3_14b/paged_attention_pypto.md", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m07", "layout", "stride", "packed", "valid-shape"]
 ---
 
-# M07 保留物理布局、有效范围与步长单位
+# 物理布局、有效范围与步长单位
 
 来源方法编号：M07；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

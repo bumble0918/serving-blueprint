@@ -1,5 +1,5 @@
 ---
-id: "opt-m04"
+id: "opt-task-granularity"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
@@ -10,7 +10,7 @@ sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f3792
 tags: ["kernels", "m04", "worker-pool", "spmd", "dispatch", "completion"]
 ---
 
-# M04 任务粒度、有限 worker 与完成边界
+# 任务粒度与 Worker 完成边界
 
 来源方法编号：M04；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

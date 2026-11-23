@@ -1,16 +1,16 @@
 ---
-id: "opt-m02"
+id: "opt-matrix-mapping"
 kind: "optimization"
 status: "linked"
 evidence_level: "hypothesis"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["dom-kernels", "opt-m05", "opt-attention-execution"]
+related: ["dom-kernels", "opt-cube-tile-budget", "opt-attention-execution"]
 sources: ["https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/models/deepseek_v4_flash_mtp/decode_optimization.md#11-kill-serial-vector-reductions", "https://github.com/hw-native-sys/pypto-lib/blob/ec58b8ad7454b321f379260e95a0ae4431a5ae57/docs/debug-and-tune/cube-tile-tuning.md", "references/artifacts.md#perf-methods"]
 tags: ["kernels", "m02", "matrix-mapping", "cube", "qk", "pv"]
 ---
 
-# M02 将共享操作数的点积映射为矩阵计算
+# 矩阵映射
 
 来源方法编号：M02；原始方法资料的获取和版本登记待后续补充。不同来源的同源重述不构成两份独立性能证据。
 

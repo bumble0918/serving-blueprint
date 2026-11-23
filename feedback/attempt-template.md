@@ -5,6 +5,11 @@
 - `attempt_id`：
 - `date`：
 - `scenario`：
+- `diagnostic`：
+- `domain card`：
+- `implementation`：
+- `workflow`：
+- `validation`：
 - `operator`：
 - `status`：
 
