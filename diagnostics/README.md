@@ -11,3 +11,5 @@ PyPTO 任务优先使用以下入口：
 - [编译和 Runtime 资源](compile-runtime.md)
 - [正确性与状态](accuracy-state.md)
 - [Serving benchmark 与评测](serving-benchmark.md)
+
+Serving 性能测评的指标、AIPerf/AgentX 路由和分流见 [Serving benchmark 与评测](serving-benchmark.md)。

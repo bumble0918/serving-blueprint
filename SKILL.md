@@ -29,6 +29,7 @@ description: 通过场景、诊断、优化机制、实现指导、工作流和�
 | device trace 已证明 operator 是关键路径 | `diagnostics/kernel-bottleneck.md`、`domains/09-kernels/`、`domains/10-parallel-comm/` | 进入 kernel 方法选择 |
 | 编译、依赖、容量或 buffer 复用导致停顿 | `diagnostics/compile-runtime.md`、`domains/04-runtime/`、`domains/08-compilation/`、`domains/09-kernels/` | 检查生成代码、资源和实际等待 |
 | 结果正确但性能收益不稳定 | `references/measurement-and-profiling.md`、`workflows/baseline-acceptance.md` | 重做匹配 baseline、控制状态和统计口径 |
+| 需要 Serving 性能测评或 AgentX/AIPerf 结果 | `diagnostics/serving-benchmark.md`、`workflows/serving-benchmark.md` | 按需读取 `references/serving-benchmark/`，先确认 P/D 部署模式 |
 | 需要最终验收或交付 | `validation/`、`workflows/model-serving-lifecycle.md`、`workflows/baseline-acceptance.md` | 绑定同一制品的 correctness、performance 和 delivery 证据 |
 
 ## 服务级路径
@@ -37,7 +38,7 @@ description: 通过场景、诊断、优化机制、实现指导、工作流和�
 
 - 服务合同包含模型、权重、tokenizer、请求 API、普通和流式输出、sampling、EOS、停止、取消、并发、到达率、prefix reuse、chunk、拓扑和资源预算。
 - execution batch、HTTP 并发、在途请求、verification 行、DP replica 和编译 bucket 分开记录。
-- unified 模式必须在一次设备模型调用中覆盖纯 prefill、纯 decode 和合同要求的 mixed batch。separate 模式分别验证 prefill 和 decode。
+- unified（P/D 混合）模式必须在一次设备模型调用中覆盖纯 prefill、纯 decode 和合同要求的 mixed batch。separate（P/D 分离）模式分别验证 prefill 和 decode，并额外记录 handoff、状态传输、链路和两侧容量平衡。两种模式分别建立 baseline。
 - KV、递归、卷积、prefix 和 speculative state 必须拥有明确的提交、回滚、取消、复用和失败清理协议。
 - Host timeline、device whole-graph timing、kernel/PMU timing 和理想调度估算分别标注，不能互相替代。
 - 正式 benchmark 关闭诊断插桩。诊断 trace 只用于提出和检验假设。
@@ -81,6 +82,7 @@ Kernel baseline 可以来自 PyPTO、原生实现或其他框架。需要记录�
 
 - [服务优化方法目录](references/serving-optimization-catalog.md)
 - [Kernel 优化方法目录](references/kernel-optimization-catalog.md)
+- [Serving Benchmark 参考资料](references/serving-benchmark/README.md)
 - [测量与 profiling 合同](references/measurement-and-profiling.md)
 - [证据产物](references/artifacts.md)
 - [服务生命周期](workflows/model-serving-lifecycle.md)
