@@ -88,6 +88,7 @@ Kernel baseline 可以来自 PyPTO、原生实现或其他框架。需要记录�
 - [服务生命周期](workflows/model-serving-lifecycle.md)
 - [服务优化循环](workflows/optimization-cycle.md)
 - [冻结与服务验收](workflows/baseline-acceptance.md)
+- [分层精度验证](validation/layered-precision-verification.md)
 - [反馈记录流程](feedback/agent-workflow.md)
 
 `scripts/` 中的工具用于证据处理，不是性能验收本身。使用 [trace_recorder.py](scripts/trace_recorder.py)、[trace_tools.py](scripts/trace_tools.py) 和 [render_serving_strace.py](scripts/render_serving_strace.py) 时，保留原始输入和输出，并在正式 benchmark 中关闭诊断插桩。`compare_results.py` 只提供可复现 JSON 样本的描述性比较。
