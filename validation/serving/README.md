@@ -1,0 +1,85 @@
+# Generated Serving Validation
+
+本目录验证自动生成的推理服务是否完整实现了 TASK_INPUT 要求的 serving 特性。它使用外部生成服务、外部模型、PyPTO runtime 和设备资源，不把这些实体资源写入 Blueprint。
+
+## 验证层次
+
+| 层次 | 内容 | 设备要求 |
+| --- | --- | --- |
+| static | manifest、启动命令、CLI 参数和 feature mapping | 不需要 |
+| runtime | 服务启动、health、models、completion、SSE、metrics 和 shutdown | 需要目标 runtime |
+| behavior | 必需特性的定向用例与包外证据 | 目标设备和 runtime |
+
+## 入口
+
+验证器从 `--manifest` 读取 `serving_manifest.yaml`。按独立交付白名单打包时，将 manifest 与验证报告保存在包外证据目录。启动 argv 中的相对路径以 `--service-root` 指定的服务目录为准。
+
+~~~bash
+python -m validation.serving.run_serving_validation \
+  --spec "$TASK_INPUT" \
+  --service-root "$DELIVERY_DIR" \
+  --manifest "$EVIDENCE_DIR/serving_manifest.yaml" \
+  --behavior-evidence "$EVIDENCE_DIR/serving-behavior.json" \
+  --pypto-revision "$PYPTO_REVISION" \
+  --output "$EVIDENCE_DIR/serving-validation.json"
+~~~
+
+验证结果使用 `passed`、`partial` 和 `failed`。缺少必需特性的定向证据时输出 `partial`，与输入冲突或探针失败时输出 `failed`。报告记录 `metadata.scope`，最终交付使用 `runtime` 报告。
+
+验证 manifest 至少包含下列字段。独立交付包的 `service.command` 以 `./run.sh` 开头，附上实际启动参数。
+
+~~~yaml
+schema: 1
+service:
+  command: ["./run.sh"]
+  host: 127.0.0.1
+  port: 8000
+  startup_timeout_seconds: 120
+  shutdown_timeout_seconds: 30
+  model_name: example-model
+  endpoints:
+    health: /health
+    models: /v1/models
+    chat_completions: /v1/chat/completions
+    metrics: /metrics
+features:
+  supported: [http, sse]
+~~~
+
+service.command 是可执行的 argv 列表。./ 路径相对于生成服务目录，$ 加 {SERVICE_ROOT} 可用于显式引用该目录。features.supported 必须覆盖输入 YAML 的 required 集合，并且不能包含 disabled 集合。
+
+## 启动参数
+
+验证器检查 `--help` 是否列出 `--long-prefill-token-threshold`、`--max-num-batched-tokens`、`--max-num-seqs` 和 `--max-model-len`。输入 YAML 中配置的部署参数会传给服务。manifest 中显式设置的调度参数及并行度必须与 spec 一致。
+
+| 输入字段 | `--help` 中应列出的参数 | 启动 argv 兼容别名 |
+| --- | --- | --- |
+| `deployment.tp` | `--tensor-parallel-size` | `--tp` |
+| `deployment.dp` | `--data-parallel-size` | `--dp` |
+| `deployment.ep` | `--expert-parallel-size` | `--ep` |
+
+配置了对应字段时才检查该并行参数，包括并行度为 `1` 的情况。并行度必须是正整数。验证器补齐启动命令中缺少的并行参数，保留值一致的长参数或别名。manifest 与输入 YAML 的值冲突时，报告 `cli.parallel_sizes` 失败并终止验证。
+
+`--static-only` 执行 manifest 和 CLI 检查。完整验证以相同参数启动服务并进行请求探测。实际 rank 拓扑与并行执行还需通过目标环境中的设备证据核对。
+
+## 检查范围
+
+- 验证器启动服务，核对 health 和 models，验证普通 chat completion 的文本、结束原因和 usage，以及 SSE 的内容事件、结束原因与终止帧。
+- metrics 检查命名的指标族和探测前后的 prompt token、生成 token、TTFT、TPOT 变化。
+- 其余必需特性逐项提交真机用例，包含 `chat-template`、增量 detokenize、分页 KV、chunked prefill、并行执行、异步调度、prefix cache 和启用的投机。运行事件可借助 `--profile-trace` 检索，报告标记为 `observed`。最终行为判定来自目标设备上的用例和原始证据。[生成场景中的行为验证](../../scenarios/model-generation/workflow.md)
+
+`--behavior-evidence` 接受包外 JSON。`features` 的键使用 spec 中的特性名，每项写入实际判定、用例 ID 和原始证据路径及摘要。证据路径相对于该 JSON。制品身份与当前验收包一致。[制品身份](../delivery/README.md)
+
+~~~json
+{
+  "identity": {"spec_sha256": "<hash>", "package_sha256": "<hash>", "pypto_revision": "<commit>"},
+  "features": {
+    "chunked-prefill": {
+      "status": "passed", "case_id": "long-prompt-across-chunks",
+      "artifacts": [{"path": "chunked-prefill.json", "sha256": "<hash>"}]
+    }
+  }
+}
+~~~
+
+正式性能使用关闭插桩的 benchmark。[性能验证](../performance/README.md)

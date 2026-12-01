@@ -1,0 +1,40 @@
+"""Check references to task-specific serving tests executed on the target device."""
+
+from scripts.evidence import check_identity, nonempty, read_json, verified_artifacts
+
+from .common import result
+
+BUILT_IN_PROBES = {"http", "sse", "ttft-tpot-observability"}
+
+
+def check_behavior(required, path, identity, service_root):
+    features = required - BUILT_IN_PROBES
+    if not features:
+        return []
+    records = {}
+    if path is not None:
+        if path.is_relative_to(service_root):
+            raise ValueError("behavior evidence must be outside the service package")
+        report = read_json(path)
+        seen = check_identity(report["identity"], identity["spec_sha256"])
+        if seen != identity:
+            raise ValueError("behavior evidence identity differs from the current run")
+        records = report["features"]
+        if not isinstance(records, dict):
+            raise ValueError("behavior evidence features must be a mapping")
+    checks = []
+    for feature in sorted(features):
+        entry = records.get(feature)
+        if entry is None:
+            checks.append(result(f"behavior.{feature}", feature, "inconclusive",
+                                 error="missing target-device behavior evidence"))
+            continue
+        status = entry["status"]
+        if status not in ("passed", "failed", "inconclusive"):
+            raise ValueError(f"{feature}: invalid behavior evidence status")
+        case_id = nonempty(entry["case_id"], f"{feature}.case_id")
+        artifacts = verified_artifacts(entry["artifacts"], path, outside=service_root)
+        checks.append(result(f"behavior.{feature}", feature, status,
+                             observed={"case_id": case_id, "source": "target-device report"},
+                             evidence=artifacts))
+    return checks

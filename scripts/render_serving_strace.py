@@ -11,7 +11,10 @@ import json
 from pathlib import Path
 import sys
 
-from trace_tools import merge, number
+try:
+    from .trace_tools import merge, number
+except ImportError:
+    from trace_tools import merge, number
 
 
 def render(manifest_path):
