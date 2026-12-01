@@ -5,7 +5,7 @@ status: "complete"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["scn-batch-churn", "diag-state-maintenance", "opt-stable-state-slots", "impl-state-layout", "wf-device-plan", "exp-qwen-report"]
+related: ["scn-batch-churn", "diag-state-maintenance", "wf-device-plan", "exp-qwen-report"]
 sources: []
 tags: ["chain", "state", "batch-churn"]
 ---
@@ -22,13 +22,13 @@ tags: ["chain", "state", "batch-churn"]
 | 阶段 | 入口 | 必要产物 |
 | --- | --- | --- |
 | 场景 | 大状态 churn | 状态清单、字节、请求 trace、长度/取消分布 |
-| 基线 | [冻结规程](../baseline-acceptance.md) | 当前设备重排实现与真实模型 ABI，而非更老 CPU 路径 |
-| 诊断 | [维护归因](../../diagnostics/state-maintenance.md) | 拷贝/清零/等待分解，是否仅为 row 紧凑而搬运 |
-| 选择 | [稳定槽位卡](../../domains/06-state/stable-state-slots.md) | 省去字节与间接访问/容量成本模型 |
-| 前提检查 | [状态寻址](../../implementations/model-specific/state-layout.md) | 所有读写 kernel 的映射覆盖表 |
-| 实施 | [映射 ABI](../../implementations/model-specific/state-layout.md) | identity map → 置换 → 生命周期迁移 |
+| 基线 | [冻结规程](../../../workflow.md) | 当前设备重排实现与真实模型 ABI，而非更老 CPU 路径 |
+| 诊断 | [维护归因](../../../diagnostics/state-maintenance.md) | 拷贝/清零/等待分解，是否仅为 row 紧凑而搬运 |
+| 选择 | [ModelRunner 的状态映射](../../../domains/pypto-serving-design/model-integration/model-runner.md) | 估算减少的状态搬运和间接寻址成本 |
+| 前提检查 | [ModelRunner 状态映射](../../../domains/pypto-serving-design/model-integration/model-runner.md) | 所有读写 kernel 的映射覆盖表 |
+| 实施 | [模型 ABI](../../../domains/pypto-serving-design/model-integration/model-abi.md) | identity map → 置换 → 生命周期迁移 |
 | 验证 | 正式设备验证计划 | 稳态/高 churn、状态隔离、真实路径、资源与 E2E |
-| 回写 | [知识流程](../knowledge-update.md) | 场景边界、稳态退化、fallback 与失效条件 |
+| 回写 | [知识流程](../../../workflow.md) | 场景边界、稳态退化、fallback 与失效条件 |
 
 ## 隔离候选顺序
 
