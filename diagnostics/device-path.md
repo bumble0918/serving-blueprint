@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["opt-critical-path-attribution", "opt-task-granularity", "opt-cube-tile-budget", "opt-region-boundary"]
+related: []
 sources: []
 tags: ["device-path"]
 ---

@@ -5,7 +5,7 @@ status: "complete"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["impl-async-dispatch", "impl-dfx", "impl-resident-buffers", "impl-shape-region", "impl-ascend-pipeline", "impl-state-layout", "impl-goal-package"]
+related: ["impl-async-dispatch", "impl-dfx", "impl-resident-buffers", "impl-shape-region", "impl-ascend-pipeline", "impl-goal-package"]
 sources: []
 tags: []
 ---
@@ -17,5 +17,4 @@ tags: []
 - [Runtime / Simpler](runtime-simpler/README.md)
 - [PyPTO](pypto/README.md)
 - [Ascend](ascend/README.md)
-- [模型状态](model-specific/README.md)
 - 集成适配说明将在后续补充。

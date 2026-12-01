@@ -5,7 +5,7 @@ status: "complete"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["chain-decode-pipeline", "opt-host-device-overlap", "wf-device-plan"]
+related: ["chain-decode-pipeline", "wf-device-plan"]
 sources: []
 tags: ["pypto", "simpler", "async", "result", "wait"]
 ---

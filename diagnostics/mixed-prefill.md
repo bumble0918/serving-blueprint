@@ -5,7 +5,7 @@ status: "linked"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["opt-prefill-budget", "opt-layer-batching"]
+related: []
 sources: []
 tags: ["mixed-prefill"]
 ---

@@ -6,7 +6,7 @@ evidence_level: "source-reviewed"
 reviewed_on: "2026-11-12"
 owner_role: "serving-optimization-maintainers"
 related: ["diag-host-api", "diag-decode-idle", "diag-device-path", "impl-dfx", "exp-qwen3-14b-chain-smoke"]
-sources: ["skills/pypto-serving-e2e-profiling/SKILL.md"]
+sources: []
 tags: ["profiling", "cross-layer"]
 ---
 
@@ -14,7 +14,7 @@ tags: ["profiling", "cross-layer"]
 
 ## 何时使用
 
-服务慢于对照、TTFT/TPOT 退化、decode 空洞或 Host/device 责任不清时，读取 完整 profiling skill。已有同制品、同配置且覆盖当前问题的证据可以复审复用。
+服务慢于对照、TTFT/TPOT 退化、decode 空洞或 Host/device 责任不清时，先读取 Serving Profile 设计和 Trace 关联合同，再读取完整 profiling skill。已有同制品、同配置且覆盖当前问题的证据可以复审复用。
 
 ## 输出与诊断分流
 
