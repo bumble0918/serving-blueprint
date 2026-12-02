@@ -5,7 +5,7 @@ status: "complete"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["chain-decode-pipeline", "opt-host-device-overlap", "opt-dispatch-amortization", "opt-bounded-inflight", "diag-device-path", "diag-state-maintenance", "impl-dfx"]
+related: ["chain-decode-pipeline", "diag-device-path", "diag-state-maintenance", "impl-dfx"]
 sources: []
 tags: ["decode", "host-gap", "async"]
 ---
@@ -48,6 +48,6 @@ Host 时间使用共同 monotonic 时钟；设备时钟通过来源工具校准�
 ## 诊断产出
 
 给出有身份的时间窗、气泡暴露时间、原因与反证、下一项测量、候选层次和置信度。
-[DFX 指南](../implementations/runtime-simpler/dfx-tools.md) 提供现有采集入口；[异步卡](../domains/04-runtime/host-device-overlap.md) 仅在因果成立时使用。
+[DFX 指南](../implementations/runtime-simpler/dfx-tools.md) 提供采集入口。确认间隙可由设备下发与 Host 准备重叠来缩短后，阅读[设备异步下发](../domains/pypto-serving-design/runtime/async-dispatch.md)。
 
 采集与关联方法见 [端到端 Trace](e2e-trace.md)；按当前问题选择窗口，区分工具检查与真实设备证据。

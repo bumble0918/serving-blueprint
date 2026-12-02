@@ -9,6 +9,8 @@ tags: ["pypto", "serving", "profiling", "ttft", "tpot"]
 
 # PyPTO Serving 端到端 Profiling
 
+开始前读取 Serving Profile 设计、插桩合同和 Host trace 合并合同，再使用 skills/opt-pypto-serving/serving-e2e-profiling/ 完成具体采集。
+
 ## 适用现象
 
 TTFT、TPOT、ITL、goodput 或设备利用率低，原因可能来自请求排队、准入、batch 组成、chunk、sampling、Host 准备、runtime dispatch、通信、device execution 或回收。
