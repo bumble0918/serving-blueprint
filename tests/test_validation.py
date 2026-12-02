@@ -7,14 +7,18 @@ from unittest.mock import patch
 
 from validation.accuracy.run_accuracy import check_accuracy
 from validation.delivery.validate_delivery import check_package
-from scripts.evidence import PRODUCTION_FILES, sha256
+from scripts.evidence import PRODUCTION_FILES, load_spec, sha256
 from validation.performance.compare_performance import compare
 from validation.serving.behavior_evidence import check_behavior
-from validation.serving.cli_checks import add_deployment_flags
+from validation.serving.cli_checks import (
+    add_deployment_flags,
+    add_parallel_flags,
+    check_feature_declarations,
+)
+from validation.serving.common import feature_set
 from validation.serving.http_checks import HttpResponse, check_chat
 from validation.serving.metrics_checks import check_metric_deltas
 from validation.serving.profile_checks import check_features
-from scripts.spec import load_spec, validate_spec
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC_HASH = "a" * 64
@@ -23,20 +27,25 @@ IDENTITY = {"spec_sha256": SPEC_HASH, "package_sha256": PACKAGE_HASH}
 
 
 class ValidationTests(unittest.TestCase):
-    def test_optimize_inputs_and_parallelism_are_checked(self):
-        spec = load_spec(ROOT / "serving_spec.yaml")
-        with TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "env.sh").touch()
-            (root / "run.sh").touch()
-            spec["model"]["model_root"] = directory
-            spec["deployment"]["pypto_env_script"] = "env.sh"
-            spec["existing_service"].update(source_root=directory, source_revision="a" * 40)
-            path = root / "input.yaml"
-            self.assertEqual(validate_spec(spec, path)["task_mode"], "optimize")
-            spec["deployment"]["tp"] = 0
-            with self.assertRaisesRegex(ValueError, "deployment.tp"):
-                validate_spec(spec, path)
+    def test_model_adaption_spec_integrates_with_serving_cli_checks(self):
+        spec = load_spec(ROOT / "scenarios/model-adaption/input_spec.yaml")
+        contract = load_spec(ROOT / "validation/serving/contract.yaml")
+        command, parallel_sizes = add_parallel_flags(
+            ["./run.sh"], spec["deployment"], contract["parallel_cli_flags"],
+        )
+        command = add_deployment_flags(command, spec["deployment"])
+        self.assertEqual(
+            parallel_sizes,
+            {"--tensor-parallel-size": 4, "--data-parallel-size": 4, "--expert-parallel-size": 16},
+        )
+        self.assertIn("--max-model-len", command)
+        self.assertIn("32768", command)
+        self.assertIn("--max-num-seqs", command)
+        self.assertIn("128", command)
+        required, _, disabled = feature_set(spec)
+        manifest = {"features": {"supported": sorted(required)}}
+        checks = check_feature_declarations(manifest, required, disabled)
+        self.assertTrue(all(item["status"] == "passed" for item in checks))
 
     def test_deployment_flags_reject_a_conflicting_manifest(self):
         with self.assertRaisesRegex(ValueError, "conflicts"):
@@ -85,7 +94,7 @@ class ValidationTests(unittest.TestCase):
                 check_behavior(features, report, IDENTITY, root / "package")
 
     def test_benchmark_validates_matrix_and_latency_ranges(self):
-        spec = load_spec(ROOT / "serving_spec.yaml")
+        spec = load_spec(ROOT / "scenarios/serving-optimization/input_spec.yaml")
         spec["workload"]["performance_cases"] = [spec["workload"]["performance_cases"][0]]
         spec["workload"]["performance_cases"][0]["concurrency"] = [1]
         spec["workload"]["repetitions"] = 1
@@ -110,7 +119,7 @@ class ValidationTests(unittest.TestCase):
             compare(baseline, candidate, spec, SPEC_HASH)
 
     def test_accuracy_requires_the_full_split(self):
-        spec = load_spec(ROOT / "serving_spec.yaml")
+        spec = load_spec(ROOT / "scenarios/serving-optimization/input_spec.yaml")
         result = {
             "identity": IDENTITY, "dataset_config": spec["accuracy"]["dataset_config"],
             "dataset_revision": "frozen-dataset", "split": "test",
@@ -135,6 +144,13 @@ class ValidationTests(unittest.TestCase):
             digest, pin = check_package(root, "test")
             self.assertEqual(len(digest), 64)
             self.assertEqual(pin, "c" * 40)
+            pycache = root / "serving/__pycache__/api.pyc"
+            pycache.parent.mkdir(parents=True, exist_ok=True)
+            pycache.touch()
+            with self.assertRaisesRegex(ValueError, "Unexpected package entry"):
+                check_package(root, "test")
+            pycache.unlink()
+            pycache.parent.rmdir()
             (root / "serving_manifest.yaml").touch()
             with self.assertRaisesRegex(ValueError, "Unexpected package entry"):
                 check_package(root, "test")

@@ -2,7 +2,9 @@
 
 本场景用于改善已有 PyPTO Serving 的 TTFT、TPOT、ITL、吞吐、goodput、容量、稳定性或资源成本。Agent 先复现并冻结服务 baseline，再用端到端证据定位瓶颈，实施隔离候选，最后用关闭诊断插桩的 clean A/B 判断结果。
 
-具体执行步骤见 [Serving 优化工作流](workflow.md)。
+- 任务输入模板：[input_spec.yaml](input_spec.yaml)
+- 任务目标与约束：[goal.md](goal.md)
+- 具体执行步骤：[Serving 优化工作流](workflow.md)
 
 ## 进入条件
 

@@ -11,8 +11,53 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from scripts.evidence import check_identity, integer, nonempty, number, read_json, sha256
-from scripts.spec import SLO_METRICS, load_spec, performance_points
+from scripts.evidence import check_identity, integer, load_spec, nonempty, number, read_json, sha256
+
+SLO_METRICS = {
+    "p95_ttft_ms": ("ttft", "p95"),
+    "p95_tpot_ms": ("tpot", "p95"),
+    "min_output_tokens_per_s": ("output_tokens_per_s", None),
+}
+
+
+def distinct_list(value, label, validate):
+    if not isinstance(value, list) or not value:
+        raise ValueError(f"{label}: expected a nonempty list")
+    items = [validate(item, label) for item in value]
+    if len(set(items)) != len(items):
+        raise ValueError(f"{label}: duplicate entries")
+    return items
+
+
+def performance_points(spec):
+    """Expand the frozen matrix into (case ID, concurrency) points."""
+    workload = spec["workload"]
+    max_len = spec["deployment"]["max_model_len"]
+    max_seqs = spec["deployment"]["max_num_seqs"]
+    points = {}
+    for section in ("performance_cases", "capacity_cases"):
+        rows = workload[section] if section == "performance_cases" else workload.get(section, [])
+        if not isinstance(rows, list) or (section == "performance_cases" and not rows):
+            raise ValueError(f"workload.{section}: expected a list of cases")
+        seen = set()
+        for row in rows:
+            name = nonempty(row["id"], f"{section}.id")
+            if name in seen:
+                raise ValueError(f"{section}: duplicate case {name}")
+            seen.add(name)
+            prompt = integer(row["prompt_tokens"], f"{name}.prompt_tokens")
+            output = integer(row["output_tokens"], f"{name}.output_tokens")
+            if prompt + output > max_len:
+                raise ValueError(f"{name}: input and output exceed max_model_len")
+            concurrency = row["concurrency"]
+            if section == "capacity_cases" and type(concurrency) is int:
+                concurrency = [concurrency]
+            for size in distinct_list(concurrency, f"{name}.concurrency", integer):
+                if size > max_seqs:
+                    raise ValueError(f"{name}: concurrency exceeds max_num_seqs")
+                if section == "performance_cases":
+                    points[name, size] = (prompt, output)
+    return points
 
 
 def summarize(run, spec, required_values):

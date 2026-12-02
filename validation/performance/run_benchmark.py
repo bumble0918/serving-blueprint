@@ -9,9 +9,8 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from scripts.evidence import read_json, sha256
+from scripts.evidence import load_spec, read_json, sha256
 from validation.performance.compare_performance import compare
-from scripts.spec import load_spec
 
 
 def main():

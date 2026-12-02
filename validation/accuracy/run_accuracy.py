@@ -9,8 +9,7 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from scripts.evidence import check_identity, integer, nonempty, number, read_json, sha256
-from scripts.spec import load_spec
+from scripts.evidence import check_identity, integer, load_spec, nonempty, number, read_json, sha256
 
 
 def check_accuracy(summary, spec, spec_hash, *, threshold=None):
