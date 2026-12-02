@@ -4,4 +4,4 @@
 
 ## 关联目录
 
-具体内容将关联 `diagnostics/`、`domains/`、`implementations/`、`workflows/`、`validation/`、`feedback/` 和 `experiments/`。
+具体内容将关联 `diagnostics/`、`domains/`、`implementations/`、各场景 `workflow.md`、`validation/`、`feedback/` 和 `experiments/`。

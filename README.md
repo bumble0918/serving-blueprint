@@ -1,32 +1,37 @@
 # Serving Blueprint
 
-Serving Blueprint 是面向 PyPTO Serving 的知识与流程骨架，帮助 Agent 根据模型、负载和观测证据完成生成、迁移、部署、诊断、优化、对比、升级和交付。
+Serving Blueprint 是面向 PyPTO Serving 生成、迁移、部署、诊断、优化、对比、升级和交付的 Task、知识和证据仓库。
 
-仓库根目录的 `SKILL.md` 是统一 Agent 入口。它通过场景、诊断、优化领域、实现指导、工作流和验证规则路由任务。具体优化卡、实现细节、模型接入说明和实验案例按对应目录维护。
+## Agent 入口
 
-## 开始阅读
+Agent 先读取根目录的 `workflow.md`、`goal.md` 和 `serving_spec.yaml`，再按主工作流选择场景，读取当前阶段需要的领域知识、参考实现和验证资料。
 
-1. 读取根目录 [SKILL.md](SKILL.md) 和本文件。
-2. 阅读 [架构说明](docs/architecture.md)。
-3. 根据任务进入 [场景索引](docs/scenario-index.md)。
-4. 阅读场景对应的诊断、优化领域、实现、工作流和验证说明。
-5. 使用反馈目录记录具体尝试，并将经过整理的结果沉淀到 experiments。
+## Task 输入
 
-Serving 性能测评属于已有代码优化场景的 benchmark 子路径，从 [Serving Benchmark 诊断](diagnostics/serving-benchmark.md) 和 [Serving Benchmark 工作流](workflows/serving-benchmark.md) 开始；按五个阶段读取 `references/serving-benchmark/` 中的对应资料。
+在仓库根目录将 `serving_spec.yaml` 复制到仓库外，填写真实模型、权重、tokenizer、runtime、设备和交付信息，并通过 `TASK_INPUT` 指定这份输入。
+
+生成新服务时将 `task.mode` 设为 `generate`，优化已有服务时设为 `optimize`，并在 `existing_service` 填写源码目录、版本及启动 argv。相对路径以输入 YAML 所在目录为准。
+
+```bash
+cp -i serving_spec.yaml ../serving-task-input.yaml
+export TASK_INPUT="$PWD/../serving-task-input.yaml"
+```
+
+模型权重和运行环境由输入 YAML 指定，保存在仓库外部。
 
 ## 目录
 
-- [场景](scenarios/README.md)：从任务目标选择入口。
-- [诊断](diagnostics/README.md)：记录症状、瓶颈和观测方法。
-- [优化领域](domains/README.md)：存放优化卡片。
-- [实现指导](implementations/README.md)：描述 PyPTO、runtime、CANN、编译和 kernel 等技术实现。
-- [工作流](workflows/README.md)：串联多个步骤和目录。
-- [Serving Benchmark 工作流](workflows/serving-benchmark.md)：组织固定长度验证、AgentX 轨迹测评、分析和验收。
-- [验证](validation/README.md)：定义正确性、性能和交付验收。
-- [反馈](feedback/README.md)：记录一次尝试的过程和决定。
-- [案例](experiments/README.md)：保存经过整理的实际案例。
-- [Skill 资源](references/measurement-and-profiling.md)：提供 Agent 按需读取的方法资料。
+- `workflow.md` 引导 Agent 选择并读取对应的场景工作流。
+- `scenarios/` 按任务目标提供具体 workflow。
+- `diagnostics/` 把现象转换为可验证的瓶颈假设。
+- `domains/` 保存通用 serving 设计、PyPTO 执行设计和模型架构知识。
+- `skills/` 保存 PyPTO serving 与 kernel 优化的操作技能。
+- 外部引擎源码和其他只读参考实现由任务输入指定的外部路径提供，Blueprint 只保存引用约定。
+- `validation/` 保存输入、正确性、性能、profiling 和交付检查，Serving Benchmark 资料位于 `validation/performance/serving-benchmark/`。
+- `scripts/` 保存全仓库共享的输入预检、trace 处理、证据比较和交付辅助脚本。
+- `feedback/` 保存单次尝试过程。
+- `experiments/` 保存经过审阅的可复用经验。
 
-## 首版本边界
+## 内容和证据规则
 
-当前仓提供 Agent 路由、领域知识、流程和证据工具，不预置模型代码、权重、外部 submodule 或设备执行环境。
+每个方法说明适用条件、输入、动作、代价、验证和证据边界。失败、无收益、不适用和未完成的尝试都可以保存。历史结果不能直接升级为通用结论，设备验证必须绑定实际模型、负载、runtime 和设备。

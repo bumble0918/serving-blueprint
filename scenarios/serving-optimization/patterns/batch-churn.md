@@ -5,7 +5,7 @@ status: "complete"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["chain-state-churn", "diag-state-maintenance", "opt-stable-state-slots", "impl-state-layout", "exp-qwen-report"]
+related: ["chain-state-churn", "diag-state-maintenance", "exp-qwen-report"]
 sources: []
 tags: []
 ---

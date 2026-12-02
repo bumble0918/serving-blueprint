@@ -5,7 +5,7 @@ status: "complete"
 evidence_level: "source-reviewed"
 reviewed_on: "2026-11-05"
 owner_role: "serving-optimization-maintainers"
-related: ["chain-decode-pipeline", "diag-decode-idle", "opt-host-device-overlap", "impl-async-dispatch", "diag-state-maintenance"]
+related: ["chain-decode-pipeline", "diag-decode-idle", "impl-async-dispatch", "diag-state-maintenance"]
 sources: []
 tags: []
 ---
