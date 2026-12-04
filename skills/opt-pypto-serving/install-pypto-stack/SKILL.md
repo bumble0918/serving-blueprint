@@ -23,10 +23,11 @@ that the interpreter and package installer resolve inside it. Do not mistake a
 previously activated shell environment for an effect of the activation step.
 Use that interpreter's `python -m pip` throughout.
 
-Read the complete PTO-ISA revision, PTOAS version and applicable package
-digests from the task's version manifest. Missing or malformed pins,
-unsupported Python/architecture wheels or unmet source requirements are gaps to
-resolve; do not substitute the newest release.
+Read the complete PTO-ISA revision (e.g., from the runtime submodule's
+`pto_isa.pin`), `PTOAS_VERSION` (e.g., from `toolchain/versions.env` in the
+PyPTO source), and applicable package digests from the task's version manifest.
+Missing or malformed pins, unsupported Python/architecture wheels or unmet
+source requirements are gaps to resolve; do not substitute the newest release.
 
 ## Install the selected versions
 
@@ -45,24 +46,55 @@ resolve; do not substitute the newest release.
 
    This installs the selected Simpler runtime. Handle stale local runtime build
    directories with the same preservation rule.
-3. Select the `PTOAS_VERSION` release from
-   the task-approved package source, download the wheel matching the selected
-   Python ABI and Linux architecture outside the package, and verify the
-   applicable pin digest. If the manifest has no digest, use the package
-   source's published digest and record its origin. Install the exact file:
+3. Download the pinned `PTOAS_VERSION` wheel from
+   `https://github.com/hw-native-sys/PTOAS/releases` (outside the delivery
+   package), matching the active interpreter's Python ABI (`cp<major><minor>`)
+   and Linux architecture (`uname -m`, e.g. `aarch64` or `x86_64`).
+
+   Release assets follow the tag URL
+   `https://github.com/hw-native-sys/PTOAS/releases/download/${PTOAS_VERSION}/ptoas-${PTOAS_VERSION#v}-cp${PY_TAG}-cp${PY_TAG}-manylinux_2_34_${ARCH}.whl`
+   (query `https://api.github.com/repos/hw-native-sys/PTOAS/releases/tags/${PTOAS_VERSION}`
+   to confirm the exact asset filename and its published `sha256` digest when
+   multiple Python ABIs or manylinux tags exist):
 
    ```bash
-   python -m pip install <verified-ptoas-wheel>
+   # Example: resolve exact wheel URL & digest for the active Python ABI and arch
+   PTOAS_VERSION=<pinned-tag>          # e.g. v0.65 from toolchain/versions.env
+   PY_TAG=$(python -c 'import sys; print(f"{sys.version_info.major}{sys.version_info.minor}")')
+   ARCH=$(uname -m)
+   WHEEL_NAME="ptoas-${PTOAS_VERSION#v}-cp${PY_TAG}-cp${PY_TAG}-manylinux_2_34_${ARCH}.whl"
+   WHEEL_DIR=<external-download-dir>
+   mkdir -p "$WHEEL_DIR"
+
+   curl -fL --retry 3 --connect-timeout 10 \
+     -o "${WHEEL_DIR}/${WHEEL_NAME}.partial" \
+     "https://github.com/hw-native-sys/PTOAS/releases/download/${PTOAS_VERSION}/${WHEEL_NAME}"
+   mv -- "${WHEEL_DIR}/${WHEEL_NAME}.partial" "${WHEEL_DIR}/${WHEEL_NAME}"
+   ```
+
+   Verify the downloaded wheel's SHA-256 digest before installing: use the
+   manifest's pinned digest (`PTOAS_SHA256_<ARCH>` in `toolchain/versions.env`
+   when matching its documented Python ABI) or the asset's published `sha256`
+   digest from the GitHub Releases API (`releases/tags/${PTOAS_VERSION}`), and
+   record the digest origin. If the pinned release does not ship a wheel for
+   the active Python ABI or architecture, report the concrete gap instead of
+   substituting another release. Install the exact verified wheel file:
+
+   ```bash
+   python -m pip install --force-reinstall --no-deps "${WHEEL_DIR}/${WHEEL_NAME}"
    ```
 
 Do not let pip choose a different compiler/runtime version implicitly.
 
 ## Verify the installed stack
 
-In the same environment, import `pypto` and `simpler`, confirm installed PTOAS
-matches the selected version, and inspect actual import/install origins. PyPTO
-must come from the selected source or package, Simpler from its pinned runtime
-source, and PTO-ISA from the recorded revision.
+In the same environment, import `pypto` and `simpler`, confirm the installed
+`ptoas` package version (`importlib.metadata.version("ptoas")`) and `ptoas`
+binary path (`which ptoas`, `ptoas --version`) match `PTOAS_VERSION`, and
+inspect actual import/install origins. PyPTO must come from the selected source
+or package, Simpler from its pinned runtime source, PTO-ISA from the recorded
+revision, and PTOAS from the verified wheel downloaded from
+`https://github.com/hw-native-sys/PTOAS/releases`.
 
 Save environment identity, Python version, component versions/origins, PyPTO and
 ISA revisions, wheel name/digest, commands and exit codes in external task

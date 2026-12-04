@@ -1,6 +1,7 @@
 schema: 1
 task:
-  mode: optimize  # Use generate for a new service or optimize for an existing service.
+  scenario: serving-optimization
+  mode: optimize
 existing_service:
   # Required in optimize mode. The argv runs from source_root in the selected environment.
   source_root: /absolute/path/to/existing-serving

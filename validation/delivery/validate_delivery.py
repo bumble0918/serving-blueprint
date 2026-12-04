@@ -10,10 +10,9 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from validation.accuracy.run_accuracy import check_accuracy
-from scripts.evidence import PRODUCTION_FILES, check_identity, package_digest, read_json, sha256, verified_artifacts
+from scripts.evidence import PRODUCTION_FILES, check_identity, load_spec, package_digest, read_json, sha256, verified_artifacts
 from validation.performance.compare_performance import compare
 from validation.serving.behavior_evidence import check_behavior
-from scripts.spec import load_spec
 
 
 def check_package(root, name):
@@ -22,11 +21,9 @@ def check_package(root, name):
     for path in root.rglob("*"):
         relative = path.relative_to(root).as_posix()
         if not path.is_symlink():
-            if relative in {"serving", "serving/__pycache__"} and path.is_dir():
+            if relative == "serving" and path.is_dir():
                 continue
             if relative in PRODUCTION_FILES and path.is_file():
-                continue
-            if path.parent == root / "serving/__pycache__" and path.suffix == ".pyc" and path.is_file():
                 continue
         raise ValueError(f"Unexpected package entry: {relative}")
     digest = package_digest(root)

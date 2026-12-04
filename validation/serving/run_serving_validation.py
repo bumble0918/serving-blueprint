@@ -260,7 +260,7 @@ def _run(args: argparse.Namespace) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--spec", required=True, help="input serving_spec.yaml")
+    parser.add_argument("--spec", required=True, help="input scenario input_spec.yaml")
     parser.add_argument("--service-root", required=True, help="generated service directory")
     parser.add_argument("--manifest", required=True, help="generated serving_manifest.yaml")
     parser.add_argument("--output", required=True, help="JSON evidence output")

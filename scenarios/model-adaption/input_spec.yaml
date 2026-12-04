@@ -1,0 +1,72 @@
+schema: 1
+task:
+  scenario: model-adaption
+environment:
+  # Required CANN release; reuse matching verified installation or install via install-cann skill.
+  cann_version: "9.0.0"
+  cann_install_path: /usr/local/Ascend/cann-9.0.0
+  # Pinned PyPTO software stack (pypto / simpler / ptoas) installed into deployment.pypto_env_script env.
+  pypto_source_root: /absolute/path/to/pypto
+  pypto_revision: <40-char-pypto-commit-sha>
+  pto_isa_root: /absolute/path/to/pto-isa
+  # ptoas version is pinned in the pypto source
+existing_model:
+  # Read-only baseline repo containing the existing optimized PyPTO model.
+  source_root: /absolute/path/to/existing-pypto-model
+  source_revision: <git-commit-or-source-digest>
+model:
+  model_root: /absolute/path/to/model-checkpoint
+  capabilities: [text-generation]
+  execution_mode: separate  # separate: prefill_fwd + decode_fwd; unified: model_fwd with mixed P/D.
+  execution_batch_sizes: [1, 4, 16, 32]
+deployment:
+  platform: a3
+  pypto_env_script: /absolute/path/to/activate-pypto-env.sh  # Bash script activating target Python env.
+  device_assignment: task-submit
+  dp: 4
+  tp: 4
+  ep: 16
+  max_model_len: 32768
+  max_num_batched_tokens: 8192
+  max_num_seqs: 128
+  long_prefill_token_threshold: 0
+  dtype: w8a8_dynamic
+  host: 127.0.0.1
+  port: 8000
+  served_model_name: example-model
+speculative:
+  enabled: false
+  method: null
+  num_speculative_tokens: null
+features:
+  required:
+    - continuous-batching
+    - chunked-prefill
+    - paged-attention
+    - kv-cache-management
+    - asynchronous-scheduling
+    - incremental-detokenization
+    - http
+    - sse
+    - chat-template
+    - ttft-tpot-observability
+    - tensor-parallelism
+    - data-parallelism
+    - expert-parallelism
+  disabled:
+    - mixed-prefill-decode
+    - speculative-decoding
+  optional: [seed, prefix-caching]
+  sampling: [temperature, top_p, top_k]
+correctness:
+  prompts_languages: [en, zh]
+  sampling_cases:
+    - temperature: 0
+    - temperature: 0.8
+      top_p: 0.9
+      top_k: 40
+      seed: 1234
+  chunk_thresholds_to_verify: [0, 512, 2048]
+delivery:
+  output_dir: /absolute/path/to/delivery/pypto-serving-example-model
+  report_path: /absolute/path/to/reports/example-model-adaption-report.html

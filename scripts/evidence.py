@@ -29,6 +29,18 @@ def read_json(path):
     return value
 
 
+def load_spec(path):
+    import yaml
+
+    try:
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid YAML in {path}: {exc}") from exc
+    if not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] != 1:
+        raise ValueError("spec must be a mapping with schema: 1")
+    return data
+
+
 def number(value, label, *, minimum=0, maximum=math.inf, positive=False):
     if (type(value) not in (int, float) or not math.isfinite(value)
             or not minimum <= value <= maximum or (positive and value <= 0)):

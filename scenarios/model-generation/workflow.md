@@ -6,7 +6,7 @@
 
 ## 1. 冻结输入和验收口径
 
-1. 运行输入预检，再核对外部 checkpoint 的配置、权重索引与全部分片、tokenizer、模型版本和量化布局。激活 `deployment.pypto_env_script` 指定的环境，记录实际加载的 PyPTO/Simpler/PTOAS/pto-isa/CANN版本及设备与 rank 映射。核对基线版本能运行目标模型、精度、拓扑、上下文和投机配置。按 rank 估算权重、KV 与其他状态、激活和临时缓冲的容量。设备阶段使用任务分配的设备，编译和 CPU 检查在设备执行前完成。[输入预检](../../scripts/validate_spec.py) · [PyPTO 栈准备](../../skills/opt-pypto-serving/install-pypto-stack/SKILL.md)
+1. 核对 `TASK_INPUT` 各项配置以及外部 checkpoint 的配置、权重索引与全部分片、tokenizer、模型版本和量化布局。激活 `deployment.pypto_env_script` 指定的环境，记录实际加载的 PyPTO/Simpler/PTOAS/pto-isa/CANN版本及设备与 rank 映射。核对基线版本能运行目标模型、精度、拓扑、上下文和投机配置。按 rank 估算权重、KV 与其他状态、激活和临时缓冲的容量。设备阶段使用任务分配的设备，编译和 CPU 检查在设备执行前完成。[PyPTO 栈准备](../../skills/opt-pypto-serving/install-pypto-stack/SKILL.md)
 2. 核对 `features.required`、`optional` 和 `disabled` 的一致性。`unified` 要求 `mixed-prefill-decode`，`separate` 对应分开的整网入口。TP、DP、EP 大于 1 时核对相应特性、模型结构和设备组。启用投机时核对目标模型支持的 method、真实 draft 权重、正数草稿 token 数和状态恢复要求。支持的公开采样参数读 `features.sampling`，把贪心、各参数及组合纳入用例。验证器的 seed 与公开逐请求 seed 分别记录。
 3. 将 `model.execution_batch_sizes`、`max_model_len`、`max_num_seqs` 和 `max_num_batched_tokens` 写入执行合同。按真实 chat template 和 tokenizer 核对输入加输出长度、目标执行 B、并发、decode 与 verification 的 token 预算。将 `workload.performance_cases` 按每行指定的并发展开，将 `capacity_cases` 用于独立容量验证。
 4. 冻结正式请求、输入输出长度、到达方式、缓存和预热、采样、并发、轮数、统计量、vLLM-Ascend 版本、`performance.max_slowdown` 和已填写的 SLO。同时冻结 AISBench 数据集配置、split、模板、评分口径和准确率门槛。发现输入冲突或资源不足时记录具体差距，按原合同保留未通过项。[性能验证](../../validation/performance/README.md) · [准确率验证](../../validation/accuracy/README.md)
@@ -41,7 +41,7 @@
 
 ## 6. 独立交付与部署重放
 
-按 `delivery.output_dir` 组装生产包。将 `deployment.served_model_name` 校验为安全的单级名称，作为下列目录名中的 `{model-name}`，并与包内 README 和 API 中的模型名一致。生产包采用以下白名单，`serving/` 同时允许 Python 自动生成的 `__pycache__/` 及其中的 `.pyc`。
+按 `delivery.output_dir` 组装生产包。将 `deployment.served_model_name` 校验为安全的单级名称，作为下列目录名中的 `{model-name}`，并与包内 README 和 API 中的模型名一致。生产包严格采用以下白名单，不允许包含 `__pycache__/`、`.pyc` 或其他额外文件（`run.sh` 应通过 `PYTHONDONTWRITEBYTECODE=1` 或 `python -B` 避免运行期生成字节码）。
 
 ```text
 pypto-serving-{model-name}/

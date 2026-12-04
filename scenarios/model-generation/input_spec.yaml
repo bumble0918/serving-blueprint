@@ -1,0 +1,122 @@
+schema: 1
+task:
+  scenario: model-generation
+  mode: generate
+model:
+  # External read-only checkpoint directory, including config, tokenizer and real shards.
+  model_root: /absolute/path/to/models/Qwen3.8-27B
+  expected_revision: null  # Optional immutable model revision or checksum manifest.
+  capabilities: [text-generation]
+  execution_mode: unified  # unified: model_fwd with mixed P/D; separate: prefill_fwd + decode_fwd.
+  # True model-execution batch sizes per DP replica, independently of HTTP concurrency.
+  # Reuse dynamic B/R artifacts instead of compiling every static shape.
+  execution_batch_sizes: [1, 4, 16, 32]
+deployment:
+  platform: a3  # Ascend A3, two communicating devices with 64 GiB HBM each.
+  pypto_env_script: /absolute/path/to/activate-pypto-env.sh  # Activates one conda env for PyPTO and vLLM-Ascend.
+  device_assignment: task-submit  # Authorized devices and local job-launch rules for the specified topology.
+  dp: 1
+  tp: 2
+  ep: 1
+  max_model_len: 133120
+  max_num_batched_tokens: 16384
+  max_num_seqs: 32
+  long_prefill_token_threshold: 0  # Budget-driven; positive values add a per-request cap.
+  dtype: bfloat16
+  host: 127.0.0.1
+  port: 8000
+  served_model_name: qwen3.8-27B
+speculative:
+  enabled: true
+  method: qwen3_5_mtp  # Use the checkpoint's own MTP weights, including state rollback.
+  num_speculative_tokens: 3
+features:
+  required:
+    - mixed-prefill-decode
+    - continuous-batching
+    - chunked-prefill
+    - paged-attention
+    - prefix-caching
+    - kv-cache-management
+    - asynchronous-scheduling
+    - incremental-detokenization
+    - http
+    - sse
+    - chat-template
+    - ttft-tpot-observability
+    - tensor-parallelism
+    - speculative-decoding
+  # Add data/expert parallelism when the corresponding deployment value exceeds 1.
+  disabled: []
+  optional: [seed]  # Public per-request seed may be implemented, but is not required.
+  sampling: [temperature, top_p, top_k]
+workload:
+  interface: chat-completions
+  stream: [false, true]
+  # This input defines the required performance matrix; do not add points implicitly.
+  performance_cases:
+    - id: short
+      prompt_tokens: 128
+      output_tokens: 128
+      concurrency: [1, 4, 16, 32]
+    - id: standard
+      prompt_tokens: 512
+      output_tokens: 512
+      concurrency: [1, 4, 16, 32]
+    - id: dataset-representative
+      prompt_tokens: 2048
+      output_tokens: 2048
+      concurrency: [4, 16, 32]
+    - id: long-prefill-mixed
+      prompt_tokens: 8192
+      output_tokens: 512
+      concurrency: [4, 16, 32]
+    - id: long-context-32k
+      prompt_tokens: 32768
+      output_tokens: 128
+      concurrency: [1]
+    - id: long-context-64k
+      prompt_tokens: 65536
+      output_tokens: 128
+      concurrency: [1]
+    - id: max-context
+      prompt_tokens: 132992
+      output_tokens: 128
+      concurrency: [1]
+  capacity_cases:
+    - id: full-prefill-budget
+      prompt_tokens: 16384
+      output_tokens: 128
+      concurrency: 1
+  arrival: closed-loop
+  requests_per_point: 50
+  warmup_requests: 10
+  repetitions: 3
+  prefix_cache_enabled: true
+  shared_prefix_tokens: 32
+  sampling:
+    - temperature: 0
+    - temperature: 0.8
+      top_p: 0.9
+      top_k: 40
+      seed: 1234
+  performance_sampling_index: 0
+  slo:
+    p95_ttft_ms: null
+    p95_tpot_ms: null
+    min_output_tokens_per_s: null
+performance:
+  baseline: vllm-ascend
+  baseline_version: v0.30.0
+  required_metrics: [ttft, tpot]
+  latency_statistics: [p50, p95]
+  max_slowdown: 1.0
+accuracy:
+  # Evaluate the full split after performance acceptance.
+  split: test
+  dataset_config: gsm8k_gen_0_shot_cot_chat_prompt.py
+  max_out_len: 2048
+  client_concurrency: 32
+  score_threshold_percent: 85
+delivery:
+  output_dir: /absolute/path/to/delivery/pypto-serving-qwen3.8-27B
