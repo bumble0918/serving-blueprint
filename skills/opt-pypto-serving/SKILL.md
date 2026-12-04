@@ -1,6 +1,6 @@
 ---
 name: opt-pypto-serving
-description: Prepare the pinned CANN and PyPTO environment, benchmark and profile a serving endpoint, and evaluate dataset accuracy using the task's existing workload and acceptance contract.
+description: Diagnose and optimize PyPTO serving latency and throughput across scheduling, dispatch, and the Host and device paths. Prepare the pinned stack, profile and benchmark serving endpoints, and evaluate dataset accuracy under the task's contract.
 ---
 
 # Optimize PyPTO Serving
@@ -17,6 +17,7 @@ device allocation, benchmark matrix or optimization stopping condition.
 | Install and verify the task-selected compiler/runtime stack | [install-pypto-stack](install-pypto-stack/SKILL.md) |
 | Measure online TTFT, TPOT and throughput, or a vLLM offline engine | [vllm-bench-perf](vllm-bench-perf/SKILL.md) |
 | Locate serving, runtime and device costs with correlated traces | [serving-e2e-profiling](serving-e2e-profiling/SKILL.md) |
+| Choose and verify a serving-side optimization from the request timeline | [Serving-side optimization](references/serving-side-optimization.md) |
 | Capture vLLM-Ascend service-framework and operator timing in one MS trace | [vllm-ascend-e2e-profiling](vllm-ascend-e2e-profiling/SKILL.md) |
 | Evaluate a model endpoint with AISBench and inspect accuracy failures | [ais-bench-eval](ais-bench-eval/SKILL.md) |
 
@@ -33,6 +34,8 @@ Keep clean performance measurements separate from diagnostic profiling.
 Compilation, a healthy HTTP endpoint, short generation, a partial dataset and
 a complete accuracy result establish different facts. Preserve source/build,
 checkpoint, environment, request and timing identities with the actual results.
+Record model-specific settings and measured outcomes in the task evidence or
+[Blueprint feedback](../../feedback/README.md).
 
 Use only authorized resources and the environment's real job-launch rules.
 Keep weights, environments, caches and raw evidence outside restricted delivery

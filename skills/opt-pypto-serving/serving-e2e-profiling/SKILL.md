@@ -37,6 +37,8 @@ The host view and Simpler `--swimlane` view do not contain per-task AICore or
 AIV lanes. Those lanes come from PyPTO `RunConfig.enable_chip_swimlane`, using
 the same interface exposed by `pypto-lib` model runners.
 
+Verify the level meanings in the selected runtime.
+
 | Level | Records |
 | --- | --- |
 | `0` | Disabled |
@@ -45,49 +47,48 @@ the same interface exposed by `pypto-lib` model runners.
 | `3` | Level 2 plus scheduler phase records |
 | `4` | Level 3 plus orchestrator phase records |
 
-For a serving adapter, expose a diagnostic-only setting that forwards the
-requested level to every `RunConfig` used by the target and drafter programs.
-For example, the Qwen serving adapter accepts `PYPTO_CHIP_SWIMLANE=1` and
-passes it as `enable_chip_swimlane=1`. The normal serving path keeps this value
-at zero.
+Use the level specified by the task or choose the lowest level that provides
+the records needed. Level 4 includes both scheduler and orchestrator phases.
+The serving adapter forwards the selected level to
+`RunConfig.enable_chip_swimlane` for each selected program. Use level zero for
+ordinary serving.
 
 The resulting artifacts are `dfx_outputs/rank*/d*/chip_swimlane_records.json`
 with matching `deps.json` and `merged_swimlane_*.json`. Use the installed
 converter with the program's `kernel_config.py` to restore kernel names when a
-dispatch identity is unavailable:
+dispatch identity is unavailable. Set `CHIP_RECORDS` to the selected rank's
+record file and `KERNEL_CONFIG` to the corresponding compiled program's config.
 
 ```bash
 python -m simpler_setup.tools.swimlane_converter \
-  "$BUILD/dfx_outputs/rank0/d116/chip_swimlane_records.json" \
-  -k "$BUILD/next_levels/model_fwd/kernel_config.py" \
-  -o "$EVIDENCE_DIR/model-host-rank0-named.json"
+  "$CHIP_RECORDS" \
+  -k "$KERNEL_CONFIG" \
+  -o "$NAMED_SWIMLANE"
 ```
 
-Onboard chip swimlane capture runs a dependency pass and a timing pass. A live
-KV/GDN/MTP runner is stateful, so use an isolated or restored state for a
-formal timing comparison. Treat a live serving capture as diagnostic evidence
-and retain the extra latency separately from clean TTFT/TPOT benchmarks.
+Onboard chip swimlane capture runs a dependency pass and a timing pass. For an
+execution path that mutates cache, recurrent or speculative state, use an
+isolated or restored state for timing. Treat a live serving capture as
+diagnostic evidence and retain the extra latency separately from clean
+TTFT/TPOT benchmarks.
 
 ### Retaining every serving step
 
-PyPTO's prepared L3 worker clears the previous `rank*/d*` DFX directories
-before each new dispatch. A final `dfx_outputs` directory therefore contains
-only the latest worker call. A multi-token request needs an adapter-side
-retention hook that runs synchronously after each `worker.run` returns and
-copies the completed program's `output_dir/dfx_outputs` to an immutable path
-such as `chip-swimlane/invocation-0000/`, `invocation-0001/`, and so on. Copy
-the complete dispatch directory, including `chip_swimlane_records.json`,
-`deps.json`, `dispatch_identity*.json`, and `merged_swimlane_*.json`, before
-the next `worker.run` can clear it. The hook should be diagnostic-only and
-must not change the normal run configuration.
+When the runner reuses `dfx_outputs`, copy the complete tree to a unique
+invocation directory after each selected invocation completes and before the
+next invocation can clear it. With PyPTO's prepared L3 worker, run this
+diagnostic-only retention hook after `worker.run` returns and before the next
+call. Use paths such as `chip-swimlane/invocation-0000/` and
+`chip-swimlane/invocation-0001/`. Keep `chip_swimlane_records.json`, `deps.json`,
+`dispatch_identity*.json`, `merged_swimlane_*.json`, and the matching build's
+kernel mapping.
 
-Correlate the saved invocation index with the serving profile's
-`runtime.batch`, `scheduler.batch_id`, and `worker.call.run` spans. A fused
-Qwen decode call normally produces target, communication, and drafter
-dispatch directories per rank. Convert each directory with the matching
-`kernel_config.py`, then merge or inspect the per-step traces. Do not treat
-the three MTP proposal rounds inside one drafter dispatch as three decode
-steps.
+Correlate saved invocations with the serving profile's `runtime.batch`,
+`scheduler.batch_id`, and `worker.call.run` spans. Use dispatch identities to
+map every captured directory to its compiled program, then convert with the
+matching `kernel_config.py`. A serving step can contain several device calls,
+and a device call can contain several internal rounds. Count serving steps
+using the recorded batch identity.
 
 ## Fix the scope and verify collection capability
 
@@ -98,10 +99,9 @@ processes and authorized resources. Preserve diagnostic workload identity withou
 silently expanding the formal case matrix or using a different model.
 
 Inspect the installed runtime's parser, switches, units, capture fields and log
-sinks. Some swimlane helpers run a mutable graph twice for graph and timing;
-do not use them directly on live KV/GDN/MTP state. Use a proven single-pass
-entry or a fully isolated, restored state probe. Device cycles cannot be placed
-on a host axis without a supported mapping.
+sinks. For stateful paths, use a verified single-pass entry or an isolated,
+restored state probe if collecting graph and timing records requires two passes.
+Device cycles require a supported clock mapping before joining the Host axis.
 
 For the pinned Simpler revision, use its native host converter. Verify the
 active environment before capture and keep device STRACE disabled for this

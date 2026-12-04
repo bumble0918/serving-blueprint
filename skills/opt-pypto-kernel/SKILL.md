@@ -52,6 +52,8 @@ Use [001](001-trace-bottleneck-analysis/SKILL.md) and the [profiling playbook](r
 | Which operation or event serializes one kernel? | A representative generated single-core simulator case or narrow native probes |
 | Which allocation cannot retire? | Runtime resource counters, scope/creator identities and the oldest live consumers |
 
+On Simpler, use [STRACE device wall](references/profiling-playbook.md#collect-simpler-strace-device-wall) for routine callable timing and [chip swimlane capture](references/profiling-playbook.md#collect-a-chip-swimlane) when the diagnosis needs AIC/AIV task timing or scheduler and orchestrator phases. Both procedures include the collection settings, output files and offline commands.
+
 A task-execution capture may need only low-overhead start/end records; dispatch/early-staging questions require the corresponding higher-detail fields. Capture-level numbers and CLI spellings are runtime adapters, not universal requirements. Use matching program, invocation, rank, epoch, source/build and dynamic branch identity across graph and timing passes. Do not select artifacts by global modification time or overwrite repeated captures.
 
 Normalize timestamp units through the runtime's supported clock decoder. Verify record counts, all active AIC/AIV lanes, dropped/overflow status and collector reconciliation. A missing field is unknown, not zero. A simulator must execute representative loop counts, indices, controls and both intended AIV branches; a near-empty trace is not a fast kernel.
