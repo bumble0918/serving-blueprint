@@ -18,6 +18,58 @@ Use [001](../001-trace-bottleneck-analysis/SKILL.md) after a valid baseline. Res
 
 Capture execution records first and increase detail only for the current question. If the formal metric itself is a profiler protocol, preserve it and collect any additional diagnostics separately. Never install a new SDK or change a shared toolchain merely to match a historical example.
 
+## Collect Simpler STRACE device wall
+
+Use this procedure for repeated timing of a prepared operator or model callable. The examples below were verified with PyPTO `98752784` and Simpler `c1f89ea4`. Device wall records in this runtime require a build with `SIMPLER_HOST_STRACE`. Collect on the assigned device using the task's launcher and pinned runtime. Keep chip swimlane at level 0 for these runs.
+
+Before launching the device job, run `python -m simpler_setup.tools.strace_timing --help` in the selected runtime environment. Confirm that `--rounds-table` and `--tree` are available. If the check fails, verify that the active Python can load the Simpler package built for that runtime.
+
+1. Set these variables in the device job's environment before worker initialization. Redirect native stderr before starting the worker or forking rank processes and keep the redirection in place through worker shutdown so queued log records can drain.
+
+   ```bash
+   export PYPTO_RUNTIME_LOG=timing
+   export SIMPLER_DEVICE_STRACE_ENABLE=1
+   ```
+
+2. Use the existing correctness check, warmup and measured iterations. Capture the raw log and parse it with the `simpler_setup` installed alongside the runtime. Set `run_log` to the captured log and `evidence_dir` to an existing output directory.
+
+   ```bash
+   python -m simpler_setup.tools.strace_timing "$run_log" --rounds-table \
+     > "$evidence_dir/rounds.txt" 2> "$evidence_dir/rounds-warnings.log"
+   python -m simpler_setup.tools.strace_timing "$run_log" --tree \
+     > "$evidence_dir/strace-tree.txt" 2> "$evidence_dir/tree-warnings.log"
+   ```
+
+3. Read the exact span `chip.run.runner_run.device_wall` with `clk=dev`. Raw `dur` is in nanoseconds and the table's `Device (us)` column is in microseconds. It covers one device callable, including AICPU initialization and teardown. `chip.run` measures host wall and includes device waits. The STRACE `--swimlane` mode exports host PID/TID lanes. AIC/AIV task lanes come from the chip capture below.
+4. Filter startup, warmup and unrelated dispatches out of the measured window. Match raw spans by `(pid, inv)` and use `hid` and dispatch metadata to identify the callable and rank. In a mixed log, `--rounds-table` selects the callable group with the most invocations. Check the target, ranks, count and warnings against the runner's records. Treat absent or zero device samples as unavailable timing and check the runtime build, log settings and execution platform.
+
+For a prepared program supported by `pypto.runtime.bench.benchmark`, use its `device_wall_us` samples and save the measured round count and dispatch identities. The helper sets the timing log level and captures stderr itself. The L3 aggregation described here applies to the verified PyPTO `98752784` and Simpler `c1f89ea4` revisions. For each round, it takes the maximum across ranks of each rank's **sum of dispatch device walls**. Check the installed helper's aggregation before applying this interpretation to another revision. For a round with multiple dispatches or a changing dispatch structure, inspect the individual dispatch records. The headline excludes inter-dispatch gaps and rank start skew. An overall device elapsed interval across ranks requires supported clock alignment.
+
+## Collect a chip swimlane
+
+Use this procedure when callable timing has narrowed the question to AIC/AIV tasks, dependencies, or control phases. Verify the selected runtime's level meanings and converter options. On the verified revision, level 1 records AIC/AIV task start/end, level 2 adds AICPU dispatch/FIN, level 3 adds scheduler phases, and level 4 adds orchestrator phases. Use the level specified by the task or choose the lowest level that provides the records needed. Level 4 includes both scheduler and orchestrator phases.
+
+1. Warm up with ordinary execution. Enable collection for a bounded replay or a few selected invocations. Set the selected level through the runner's diagnostic option or `RunConfig.enable_chip_swimlane`. Record the measured phase, position, rank and program in the replay metadata.
+2. On the verified onboard L3 implementation, enabling the swimlane runs a dependency pass followed by a timing pass on the same prepared worker. The passes share mutable arguments. Use an isolated replay for execution that mutates cache, recurrent or speculative state, and finish that replay at the capture boundary when the runner cannot restore state. For a dependency analysis across both passes, verify matching route and task coverage and restore or independently reconstruct the same starting state when needed. Use ordinary replay for correctness and formal A/B.
+3. When the runner reuses `dfx_outputs`, copy the complete tree to a unique invocation directory after each selected invocation completes and before the next invocation can clear it. Keep `chip_swimlane_records.json`, the corresponding `deps.json`, dispatch identity files and the program's kernel mapping. Match the graph and timing passes by program, task slot, rank, and `callable_digest` when available. The graph and timing `run_id` values may differ.
+4. Set `dispatch_dir` to a saved rank/dispatch directory. Set `kernel_config` to the generated `kernel_config.py` for the exact captured callable and `evidence_dir` to a fresh output directory for this conversion. Convert that capture with the pinned Simpler tool and open the output in Perfetto.
+
+   ```bash
+   python -m simpler_setup.tools.swimlane_converter \
+     "$dispatch_dir/chip_swimlane_records.json" \
+     --deps-json "$dispatch_dir/deps.json" \
+     --kernel-config "$kernel_config" \
+     --output "$evidence_dir/named-swimlane.json"
+   ```
+
+5. Verify decoded task and lane coverage, name mapping, dependency joins, and any dropped or overflow records before using the result. Use the observed critical path to relate task time to gaps in the phases captured at the selected level. Analyze each rank on its own clock unless the converter can establish the cross-rank alignment for this capture. Repeat a bounded capture when the bottleneck moves or a result needs explanation.
+
+## Capture validity
+
+- If device-wall samples are empty, required samples are zero, or an expected rank is missing, report the overall device wall as unavailable. Record which rank or invocation is missing and recapture before reporting an aggregate.
+- If graph and timing passes disagree on the callable, rank, execution route or task coverage, restore the starting state and recapture both passes before joining their records.
+- If the collector reports dropped records or overflow, use that capture only for qualitative diagnosis. Use complete measurements for formal A/B.
+
 ## Bind artifacts to the code that ran
 
 Retain source/build/toolchain identity, normal invocation, workload/input/state identity, program, rank-to-device mapping when known, invocation, epoch and capture mode. Locate artifacts through the run's actual returned/logged output location; no particular directory or file spelling is required.

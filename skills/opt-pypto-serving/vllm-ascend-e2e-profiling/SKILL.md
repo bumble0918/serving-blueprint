@@ -11,69 +11,37 @@ The reference implementation is the checked-out `vllm-ascend/` source tree. Its 
 
 Do not use `ms_service_profiler` or `SERVICE_PROF_CONFIG_PATH` for this skill.
 
-## Fixed environment for this workspace
+## Prepare the environment
 
-For the A3 host use CANN 9.2.1 and the release wheels under `/data/liuxu`. Source the environment before importing torch, torch_npu, or vLLM.
-
-```bash
-source /data/liuxu/ascend-9.2.1/cann/set_env.sh
-source /data/liuxu/ascend-9.2.1/nnal/atb/set_env.sh
-conda activate lx312
-```
-
-Use physical devices 8 and 9 through `task-submit`. Record the task ID, `ASCEND_RT_VISIBLE_DEVICES`, the visible-to-logical rank map, vLLM and vLLM-Ascend revisions or wheel versions, torch, torch-npu, CANN, model path, and exact launch command.
+Load the CANN and runtime environment selected by the task and workspace before importing torch, torch_npu, or vLLM. Use the workspace's device launcher and authorized allocation. Record the task ID where available, `ASCEND_RT_VISIBLE_DEVICES`, the visible-to-logical rank map, vLLM and vLLM-Ascend revisions or wheel versions, torch, torch-npu, CANN, model path, and exact launch command.
 
 ## Launch configuration
 
-Pass a JSON profiler configuration to the server and use a unique output directory for each run. Keep stack and memory collection off unless the question requires them because they add overhead.
+Pass the profiler configuration to `--profiler-config` as one JSON string. If the configuration is stored in a file, pass its contents. Use a unique output directory for each run. Keep stack and memory collection off unless the question requires them because they add overhead.
 
-```json
-{
+Reuse the serving configuration from the task's benchmark contract. Preserve topology, context length, scheduler budgets, prefix-cache policy, speculation settings and execution mode. Inspect `vllm serve --help` and the checked-out launch scripts for the installed release. When matching a graph-mode baseline, retain its graph settings and verify graph initialization and replay in the server log.
+
+With a direct launcher, set `MODEL_PATH` from the task and populate the Bash array `SERVING_ARGS` with the benchmark server's non-profiling arguments. Replace the example `torch_profiler_dir` with the run's absolute output directory.
+
+```bash
+PROFILER_CONFIG='{
   "profiler": "torch",
   "torch_profiler_dir": "/absolute/evidence/vllm-profile",
   "torch_profiler_with_stack": false,
   "torch_profiler_with_memory": false
-}
-```
+}'
 
-For the Qwen3.8-27B workload used in this workspace, preserve the serving configuration exactly.
-
-```text
---tensor-parallel-size 2
---data-parallel-size 1
---max-model-len 131072
---max-num-batched-tokens 16384
---max-num-seqs 32
---long-prefill-token-threshold 2048
---enable-prefix-caching false
---speculative-config '{"method":"qwen3_5_mtp","num_speculative_tokens":3}'
-```
-
-Use the installed release's accepted flag spelling. Inspect `vllm serve --help` and the checked-out launch scripts before starting. Keep ACL graph mode enabled through the default release configuration. Do not add `--enforce-eager` or another eager-mode override.
-
-Example service shape.
-
-```bash
-vllm serve /data/models/Qwen3.8-27B \
-  --served-model-name qwen3.8-27B \
-  --tensor-parallel-size 2 \
-  --data-parallel-size 1 \
-  --max-model-len 131072 \
-  --max-num-batched-tokens 16384 \
-  --max-num-seqs 32 \
-  --long-prefill-token-threshold 2048 \
-  --enable-prefix-caching false \
-  --speculative-config '{"method":"qwen3_5_mtp","num_speculative_tokens":3}' \
-  --profiler-config '{"profiler":"torch","torch_profiler_dir":"/absolute/evidence/vllm-profile","torch_profiler_with_stack":false,"torch_profiler_with_memory":false}'
+vllm serve "$MODEL_PATH" "${SERVING_ARGS[@]}" \
+  --profiler-config "$PROFILER_CONFIG"
 ```
 
 ## Capture sequence
 
 1. Create a fresh evidence directory and save `environment.txt`, the launch command, the client command, and the task ID.
-2. Start the server with `task-submit --device 8,9`. Wait for `/health` and verify the model endpoint. A server started without the profiler config returns 404 from `/start_profile`.
+2. Start the server on the assigned devices. Wait for `/health` and verify the model endpoint. A server started without the profiler config returns 404 from `/start_profile`.
 3. Complete any declared warmup before starting the measured window.
 4. Send `POST /start_profile` directly to the serving port and save its JSON response.
-5. Send the exact workload. For the standard comparison use 50 prompts, concurrency 32, 8192 input tokens, 512 output tokens, temperature 0, and ignore EOS. Save request IDs, status codes, generated token counts, and client timestamps. A single-request profile must use the same model flags and change only request count and concurrency intentionally.
+5. Send the requested profiling workload. When comparing traces, match the actual prompt payloads, request count, arrival policy, concurrency, output limits, and sampling and stop settings. Record any deliberate window reduction and the coverage it retains. Save request IDs, status codes, generated token counts, and client timestamps.
 6. Wait until every request finishes, then wait briefly for profiler flush.
 7. Send `POST /stop_profile` directly to the serving port and save its JSON response. Keep the server log until every per-rank profiler file is closed.
 
@@ -111,7 +79,7 @@ Check all of the following before calling the profile complete.
 - Every expected TP/DP worker has a raw profiler directory or an explicit startup failure record.
 - `/start_profile` and `/stop_profile` both returned success.
 - The trace contains the measured request window and model execution steps.
-- Request count, input length, output length, concurrency, MTP, prefix cache, graph mode, and scheduler limits match the workload contract.
+- Request count, input length, output length, concurrency, speculative decoding, prefix cache, graph mode, and scheduler limits match the workload contract.
 - Generated output counts and HTTP statuses match the client records.
 - The `ASCEND_PROFILER_OUTPUT` directories contain operator and step data.
 - No profiler exception, dropped-data warning, device reset, or shutdown flush failure was silently ignored.
