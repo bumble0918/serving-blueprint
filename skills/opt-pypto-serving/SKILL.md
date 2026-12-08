@@ -18,6 +18,7 @@ device allocation, benchmark matrix or optimization stopping condition.
 | Measure online TTFT, TPOT and throughput, or a vLLM offline engine | [vllm-bench-perf](vllm-bench-perf/SKILL.md) |
 | Locate serving, runtime and device costs with correlated traces | [serving-e2e-profiling](serving-e2e-profiling/SKILL.md) |
 | Choose and verify a serving-side optimization from the request timeline | [Serving-side optimization](references/serving-side-optimization.md) |
+| Measure per-ring heap peaks with Simpler `scope_stats` DFX and calibrate `ring_heap` | [ring-heap-scope-stats](ring-heap-scope-stats/SKILL.md) |
 | Capture vLLM-Ascend service-framework and operator timing in one MS trace | [vllm-ascend-e2e-profiling](vllm-ascend-e2e-profiling/SKILL.md) |
 | Evaluate a model endpoint with AISBench and inspect accuracy failures | [ais-bench-eval](ais-bench-eval/SKILL.md) |
 

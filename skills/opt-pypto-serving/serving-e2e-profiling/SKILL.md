@@ -53,11 +53,14 @@ The serving adapter forwards the selected level to
 `RunConfig.enable_chip_swimlane` for each selected program. Use level zero for
 ordinary serving.
 
-The resulting artifacts are `dfx_outputs/rank*/d*/chip_swimlane_records.json`
-with matching `deps.json` and `merged_swimlane_*.json`. Use the installed
-converter with the program's `kernel_config.py` to restore kernel names when a
-dispatch identity is unavailable. Set `CHIP_RECORDS` to the selected rank's
-record file and `KERNEL_CONFIG` to the corresponding compiled program's config.
+The resulting artifacts are written under
+`dfx_outputs/session-<worker UUID>/run-<dispatch ID>/rank*/d*/chip_swimlane_records.json`
+with matching `deps.json` and `merged_swimlane_*.json`. Callers using
+`handle = worker.submit(...)` and `handle.result()` can read
+`handle.capture_directory` directly. Use the installed converter with the
+program's `kernel_config.py` to restore kernel names when a dispatch identity is
+unavailable. Set `CHIP_RECORDS` to the selected rank's record file and
+`KERNEL_CONFIG` to the corresponding compiled program's config.
 
 ```bash
 python -m simpler_setup.tools.swimlane_converter \
@@ -74,14 +77,12 @@ TTFT/TPOT benchmarks.
 
 ### Retaining every serving step
 
-When the runner reuses `dfx_outputs`, copy the complete tree to a unique
-invocation directory after each selected invocation completes and before the
-next invocation can clear it. With PyPTO's prepared L3 worker, run this
-diagnostic-only retention hook after `worker.run` returns and before the next
-call. Use paths such as `chip-swimlane/invocation-0000/` and
-`chip-swimlane/invocation-0001/`. Keep `chip_swimlane_records.json`, `deps.json`,
-`dispatch_identity*.json`, `merged_swimlane_*.json`, and the matching build's
-kernel mapping.
+Each prepared L3 submission writes its graph and timing passes under
+`dfx_outputs/session-<worker UUID>/run-<dispatch ID>/` (exposed as
+`handle.capture_directory` after `handle.result()`), preserving earlier steps,
+program markers, and kernel name maps across multi-step runs. A new profiling
+session cleans up sessions marked closed in the same output root while
+concurrently profiling workers keep their own sessions.
 
 Correlate saved invocations with the serving profile's `runtime.batch`,
 `scheduler.batch_id`, and `worker.call.run` spans. Use dispatch identities to
