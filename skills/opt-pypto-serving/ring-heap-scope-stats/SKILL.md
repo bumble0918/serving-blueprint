@@ -14,34 +14,60 @@ Keep `scope_stats` collection strictly separate from clean performance runs.
 
 ---
 
-## 1. Key Constraints to Know First
+## 1. Key Constraints & Version Boundaries
 
 1. **Power-of-2 ring requirement:** `RunConfig._validate_ring_overrides()`
    requires every `ring_heap` entry to be a power of 2 (`>= 1024`; serving
    policy typically floors at `256 MiB`). Exceeding a power-of-2 boundary by
    even a few MiB (e.g., `4.10 GiB`) doubles the allocation (`4 → 8 GiB`).
-2. **Dispatch-only DFX flag:** `RunConfig.enable_scope_stats=True` is a
-   runtime-only option — it does **not** change compiled IR or invalidate the
-   JIT cache.
+2. **Dispatch-only DFX flag (`pypto >= #1872`):** `RunConfig.enable_scope_stats=True`
+   is a runtime-only option — it does **not** change compiled IR or invalidate
+   the JIT cache.
 3. **Diagnostic DFX buffer overhead:** Enabling `scope_stats` reserves ~15–20
    MiB of device memory. If memory admission is already tight, temporarily lower
    `PYPTO_NATIVE_FUTURE_MARGIN_BYTES` (e.g., `268435456`) for the diagnostic
    capture instead of changing `pool_blocks` (which would change the compiled
    `key_pool` tensor shape and trigger recompilation).
-4. **Per-dispatch retention:** Each prepared L3 submission writes to its own
-   `dfx_outputs/session-<worker UUID>/run-<dispatch ID>/rank*/d*/scope_stats/scope_stats.jsonl`
-   (accessible via `handle.capture_directory`), so every prefill and decode
-   dispatch in a multi-step run is retained for peak analysis.
+4. **Per-dispatch retention requires `enable_chip_swimlane >= 1` (`pypto >= 28643d1ba` / `#3563`):**
+   - `dfx_outputs/session-<worker UUID>/run-<dispatch ID>/rank*/d*/scope_stats/scope_stats.jsonl`
+     and `handle.capture_directory` are **only created when `enable_chip_swimlane >= 1`**.
+   - With **`PYPTO_SCOPE_STATS=1` alone (`enable_chip_swimlane=0`)**, `handle.capture_directory`
+     is `None` and each submission still clears `dfx_outputs/rank*/d*` before the
+     next dispatch (so earlier prefill `d*` outputs are overwritten by subsequent
+     decode/drafter steps).
+   - **Recommended multi-step capture:** enable both `PYPTO_SCOPE_STATS=1` and
+     `PYPTO_CHIP_SWIMLANE=1` so every step is retained automatically. Note that
+     chip swimlane executes two passes (dependency + timing), adding latency and
+     mutating stateful paths twice — treat the capture strictly as diagnostic.
+   - **Fallback (`enable_chip_swimlane=0` or older `pypto` such as `98752784`):**
+     copy `dfx_outputs/rank*/d*` after each `worker.submit(...).result()` step
+     (see `profiling-playbook.md`).
+5. **Closed-session cleanup between runs:** Starting a new `DistributedWorker`
+   profiling session deletes prior sessions marked with `.pypto-swimlane-closed`
+   under the same output root. Move or archive previous `session-*` directories
+   before starting a second capture round.
+
+### Pre-Capture Capability Check (Read-Only)
+
+Run a quick CPU-only check before allocating devices to verify what the
+installed `pypto` build supports:
+
+```bash
+python -c "import inspect; from pypto.runtime import RunConfig, DistributedRunHandle; \
+print('enable_scope_stats:', 'enable_scope_stats' in inspect.signature(RunConfig).parameters); \
+print('capture_directory:', hasattr(DistributedRunHandle, 'capture_directory'))"
+```
 
 ---
 
 ## 2. Wire the Opt-In `PYPTO_SCOPE_STATS` Toggle
 
 In the serving runtime's `RunConfig` construction (e.g., `serving/runtime.py`),
-forward an opt-in environment variable while keeping the default `False`:
+parse the opt-in environment variable defensively (avoiding `int("")` or
+`"true"` crashes) while keeping the default `False`:
 
 ```python
-scope_stats = bool(int(os.environ.get("PYPTO_SCOPE_STATS", "0")))
+scope_stats = os.environ.get("PYPTO_SCOPE_STATS", "").strip().lower() in ("1", "true", "yes", "on")
 self.runconfig = RunConfig(
     platform="a2a3",
     distributed_config=DistributedConfig(device_ids=list(config.devices), num_sub_workers=0),
@@ -55,14 +81,20 @@ self.runconfig = RunConfig(
 
 ## 3. Capture the True Worst-Case Peak
 
-1. Launch the server with `PYPTO_SCOPE_STATS=1` and the target
-   `--max-num-batched-tokens` and `--long-prefill-token-threshold`.
-2. Send concurrent prompts so that `num_prompts × prompt_tokens` reaches
+1. Archive or move any previous `session-*` directories under
+   `<build_output>/run-*/dfx_outputs/` so a new worker session does not prune
+   them.
+2. Launch the server with `PYPTO_SCOPE_STATS=1` **and** `PYPTO_CHIP_SWIMLANE=1`
+   (for automatic per-dispatch `session-*/run-*` retention on `pypto >= 28643d1ba`),
+   at the target `--max-num-batched-tokens` and `--long-prefill-token-threshold`.
+   If you must keep `PYPTO_CHIP_SWIMLANE=0` or run on an older `pypto`, copy
+   `dfx_outputs/rank*/d*` after every dispatch instead.
+3. Send concurrent prompts so that `num_prompts × prompt_tokens` reaches
    `max_num_batched_tokens`, and include multi-token decode so prefill, decode,
    and drafter dispatches (`drafter_mtp3_fwd`, `seed_drafter_mixed_cache`) are
    all captured in one run — auxiliary dispatches can dominate a different ring
    such as `ring2`.
-3. Fetch `/metrics` to record the exact `allocated_rows` / `actual_rows` of the
+4. Fetch `/metrics` to record the exact `allocated_rows` / `actual_rows` of the
    peak invocation so you can normalize per-row usage accurately.
 
 ---
@@ -70,13 +102,18 @@ self.runconfig = RunConfig(
 ## 4. Parse `scope_stats.jsonl`
 
 `scope_stats.jsonl` files are written under
-`<build_output>/run-*/dfx_outputs/session-*/run-*/rank*/d*/scope_stats/scope_stats.jsonl`.
-Line 0 is a JSON header containing `heap_max`, `task_window_max`,
-`dep_pool_max`, and `tensormap_max`; subsequent lines are scope `begin`/`end`
-events with `ring`, `depth`, `site`, `heap_start`, `heap_end`, etc.
+`<build_output>/run-*/dfx_outputs/session-*/run-*/rank*/d*/scope_stats/scope_stats.jsonl`
+(when `enable_chip_swimlane >= 1` on `pypto >= 28643d1ba`) or under
+`dfx_outputs/rank*/d*/scope_stats/scope_stats.jsonl` (single-step / manual
+snapshots). The header record contains `heap_max`, `task_window_max`,
+`dep_pool_max`, `tensormap_max`, `fatal`, and `dropped`; subsequent lines are
+scope `begin`/`end` events with `ring`, `depth`, `site`, `heap_start`,
+`heap_end`, etc.
 
-Run the following script to summarize per-ring peaks across all captured
-dispatches and report the global high-water mark per ring:
+Run the following script to scan **all** ranks (`rank*`) and **all** captured
+dispatches for the true global high-water mark per ring (optionally filter to a
+single `SESSION_FILTER=session-<UUID>` and cap only verbose per-file printing
+via `MAX_PRINT`):
 
 ```python
 import glob, json, os
@@ -85,23 +122,33 @@ root = os.path.join(
     os.environ.get("PYPTO_SERVING_CACHE_DIR", "."),
     "build/build_output",
 )
-files = sorted(
-    glob.glob(os.path.join(root, "**/rank0/d*/scope_stats/scope_stats.jsonl"), recursive=True),
-    key=os.path.getmtime,
-    reverse=True,
+session_filter = os.environ.get("SESSION_FILTER", "").strip()
+max_print = int(os.environ.get("MAX_PRINT", "20"))
+
+pattern = (
+    os.path.join(root, "**", session_filter, "**/rank*/d*/scope_stats/scope_stats.jsonl")
+    if session_filter
+    else os.path.join(root, "**/rank*/d*/scope_stats/scope_stats.jsonl")
 )
+files = sorted(glob.glob(pattern, recursive=True), key=os.path.getmtime, reverse=True)
+print(f"Matched {len(files)} scope_stats.jsonl files (printing top {min(len(files), max_print)} details)")
 
 global_peaks = {}
-for path in files[:20]:
+warnings = []
+for idx, path in enumerate(files):
+    if os.path.getsize(path) == 0:
+        continue
     peaks, tw_peaks, dp_peaks, sites = {}, {}, {}, {}
     header = None
     with open(path) as f:
-        for i, line in enumerate(f):
+        for line in f:
             if not line.strip():
                 continue
             r = json.loads(line)
-            if i == 0 and "heap_max" in r:
+            if header is None and "heap_max" in r:
                 header = r
+                continue
+            if header is None:
                 continue
             ring = r.get("ring")
             if ring is None:
@@ -121,23 +168,34 @@ for path in files[:20]:
                 dp += header["dep_pool_max"][ring]
             dp_peaks[ring] = max(dp_peaks.get(ring, 0), dp)
 
+    if header is None:
+        continue
     rel = os.path.relpath(path, root)
-    print(f"\n=== {rel} (records={header.get('total', 0)}) ===")
+    if header.get("fatal") or header.get("dropped", 0) > 0:
+        warnings.append(f"WARNING: {rel} reported fatal={header.get('fatal')} dropped={header.get('dropped', 0)}")
+    if idx < max_print:
+        print(f"\n=== {rel} (records={header.get('total', 0)}) ===")
     for ring in sorted(peaks):
         cap = header["heap_max"][ring]
+        pct = (peaks[ring] / cap * 100.0) if cap > 0 else 0.0
         site, depth, phase = sites[ring]
-        print(
-            f"  ring{ring}: peak={peaks[ring]:>12,} B ({peaks[ring]/(1024**3):.3f} GiB)"
-            f" / {cap/(1024**3):.2f} GiB ({peaks[ring]/cap*100:.1f}%)"
-            f" | tw={tw_peaks[ring]} | dp={dp_peaks[ring]} | {site} d={depth} ({phase})"
-        )
+        if idx < max_print:
+            print(
+                f"  ring{ring}: peak={peaks[ring]:>12,} B ({peaks[ring]/(1024**3):.3f} GiB)"
+                f" / {cap/(1024**3):.2f} GiB ({pct:.1f}%)"
+                f" | tw={tw_peaks[ring]} | dp={dp_peaks[ring]} | {site} d={depth} ({phase})"
+            )
         if peaks[ring] > global_peaks.get(ring, (-1,))[0]:
             global_peaks[ring] = (peaks[ring], cap, site, rel)
 
-print("\n=== GLOBAL RING PEAKS ===")
+for w in warnings:
+    print(f"\n{w}")
+
+print("\n=== GLOBAL RING PEAKS (ALL RANKS & DISPATCHES) ===")
 for ring in sorted(global_peaks):
     used, cap, site, rel = global_peaks[ring]
-    print(f"  ring{ring}: {used/(1024**3):.3f} / {cap/(1024**3):.2f} GiB ({used/cap*100:.1f}%) | {site} | {rel}")
+    pct = (used / cap * 100.0) if cap > 0 else 0.0
+    print(f"  ring{ring}: {used/(1024**3):.3f} / {cap/(1024**3):.2f} GiB ({pct:.1f}%) | {site} | {rel}")
 ```
 
 ---
@@ -158,28 +216,39 @@ for ring in sorted(global_peaks):
      `decode_target_and_draft`) are not live concurrently on `ring1` — take
      `max(...)`, not `+`.
 4. **Preserve headroom:** Leave at least 20–30% margin below each power-of-2
-   ring cap.
-5. **Convert ring savings into `pool_blocks`:** Before `compile_programs()`,
-   add `max(0, baseline_ring_bytes - sum(ring_heap_bytes)) // kv_block_bytes`
-   to `self.pool_blocks`.
-6. **Clean verification:** Turn `PYPTO_SCOPE_STATS=0`, restore default
-   `PYPTO_NATIVE_FUTURE_MARGIN_BYTES`, and verify memory admission + EN/ZH
-   correctness at the full `max_num_batched_tokens`.
+   ring cap for dynamically scaled rings (`ring1`, `ring2`). Fixed-window inner
+   rings whose tensor sizes are statically invariant across `rows` and `batch`
+   may safely operate closer to their cap once verified at the full window.
+5. **Adjust `pool_blocks` (when not auto-derived from `ring_heap`):** For
+   services whose `pool_blocks` is derived from a fixed baseline rather than
+   computed directly from remaining HBM after `ring_heap`, apply the signed
+   delta `(baseline_ring_bytes - sum(ring_heap_bytes)) // kv_block_bytes`
+   before `compile_programs()` so shrinking `ring_heap` reclaims KV blocks and
+   increasing any ring cap correspondingly deducts KV blocks.
+6. **Clean verification:** Turn `PYPTO_SCOPE_STATS=0` (and
+   `PYPTO_CHIP_SWIMLANE=0`), restore default `PYPTO_NATIVE_FUTURE_MARGIN_BYTES`,
+   and verify memory admission + EN/ZH correctness at the full
+   `max_num_batched_tokens`.
 
 ---
 
 ## 6. Reference Case: Qwen3.8-27B TP2 (Ascend A3, `max_num_batched_tokens=16384`)
 
-Measured on an `allocated_rows = 14,144` prefill step (`bucket=16`) +
+Measured on `2026-12-07` with `pypto 98752784` (CANN 9.0.0) on an
+`allocated_rows = 14,144` prefill step (`bucket=16`) +
 `seed_drafter_mixed_cache` dispatch:
 
 | Ring | Old Cap | Measured (`14,144` rows) | Scaled (`16,384` rows) | Calibrated Cap | Saved |
 |---|---:|---:|---:|---:|---:|
 | `ring0` | 0.25 GiB | `0 B` (`12.9 MiB` decode) | ~0.013 GiB | **0.25 GiB** | 0 |
-| `ring1` (`target`) | 8.00 GiB | `2.581 GiB` (`195.9 KB/row`) | `2.989 GiB` | **4.00 GiB** | **-4.00 GiB** |
+| `ring1` (`target`) | 8.00 GiB | `2.581 GiB` (`191.3 KiB/row`) | `2.989 GiB` | **4.00 GiB** | **-4.00 GiB** |
 | `ring2` (`target` / `seed_drafter`) | 2.00 GiB | `0.031` / `0.540 GiB` | `0.625 GiB` | **1.00 GiB** | **-1.00 GiB** |
 | `ring3` (GDN 4096-tok window) | 0.50 GiB | `0.479 GiB` (fixed) | `0.479 GiB` | **0.50 GiB** | 0 |
 | **Total** | **10.75 GiB** | — | — | **5.75 GiB** | **-5.00 GiB** |
+
+Note: `ring3` (`0.479 / 0.50 GiB`, 4.2% margin) is exempt from the 20–30%
+scaling headroom rule because its GDN varlen workspace is fixed at a 4096-token
+chunk window regardless of `rows` or `batch` (verified invariant at full batch).
 
 Removing the obsolete `gdn_c16_declared_workspace` (+304 MiB, moved to `ring3`)
 and non-concurrent `draft_gather_workspace` (+168 MiB, separate dispatch)

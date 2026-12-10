@@ -77,12 +77,26 @@ TTFT/TPOT benchmarks.
 
 ### Retaining every serving step
 
-Each prepared L3 submission writes its graph and timing passes under
+On `pypto >= 28643d1ba` (`#3563`) with `enable_chip_swimlane >= 1`, each
+prepared L3 submission writes its graph and timing passes under
 `dfx_outputs/session-<worker UUID>/run-<dispatch ID>/` (exposed as
 `handle.capture_directory` after `handle.result()`), preserving earlier steps,
-program markers, and kernel name maps across multi-step runs. A new profiling
-session cleans up sessions marked closed in the same output root while
-concurrently profiling workers keep their own sessions.
+program markers, and kernel name maps across multi-step runs. Starting a new
+`DistributedWorker` profiling session deletes prior sessions marked with
+`.pypto-swimlane-closed` under the same output root while concurrently profiling
+workers keep their own sessions — move or archive previous `session-*`
+directories before launching a second capture round.
+
+Note that `session-*` and `handle.capture_directory` are only created when
+`enable_chip_swimlane >= 1`. On older `pypto` stacks (e.g., `98752784`) or when
+capturing other DFX such as `enable_scope_stats=True` with
+`enable_chip_swimlane=0`, each submission still clears `dfx_outputs/rank*/d*`
+and you must copy `dfx_outputs` after each dispatch (see `profiling-playbook.md`).
+Verify support before allocating devices:
+
+```bash
+python -c "from pypto.runtime import DistributedRunHandle; print('capture_directory:', hasattr(DistributedRunHandle, 'capture_directory'))"
+```
 
 Correlate saved invocations with the serving profile's `runtime.batch`,
 `scheduler.batch_id`, and `worker.call.run` spans. Use dispatch identities to
