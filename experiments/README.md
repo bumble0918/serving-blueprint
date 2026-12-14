@@ -21,6 +21,7 @@
 | 长上下文 Decode 的 Attention 页扫描占据关键路径 | [SplitKV 有序归并](kernel/splitkv-ordered-merge.md) |
 | 长 Prefill 中连续分块反复等待准备或搬运 | [Prefill 分块流水与复用](kernel/prefill-tile-pipeline.md) |
 | 短任务成波分发，独立算子加速未传到整图 | [按真实形状分发任务](kernel/shape-aware-task-dispatch.md) |
+| 长 Prefill 尾块或前缀复用后偶发 NaN / 非法 logits，单算子复现正常 | [设备端标量元数据缓存一致性与尾块填充](kernel/scalar-metadata-cache-coherency.md) |
 
 ## 实验记录
 
