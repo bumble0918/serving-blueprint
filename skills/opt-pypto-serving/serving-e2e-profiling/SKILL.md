@@ -199,7 +199,7 @@ A case named mixed does not prove a mixed batch occurred. Save counters before
 and after the window. Missing functional coverage stays a separately labeled
 diagnostic, not a new formal performance case.
 
-The generic [trace_recorder.py](scripts/trace_recorder.py) is supplementary for
+The generic [trace_recorder.py](../../../scripts/trace_recorder.py) is supplementary for
 an external adapter or an allowed source edit; it does not replace the service's
 explicit profile feature. Restricted delivery packages must not import this
 skill. Persist raw evidence before temporary owners delete it; do not
@@ -213,7 +213,7 @@ Create the manifest from the [trace contract](references/trace-contract.md) and
 may be the converter's `simpler-host-swimlane.json` (`format: "chrome"`) or a
 verified raw host STRACE source (`format: "strace-host"`). Use actual
 `role=serving/native`, `rank_map`, worker-ready/allocation evidence and a defined
-window. Resolve `SKILL_DIR` to this skill's source or installed directory and
+window. Resolve `BLUEPRINT_ROOT` to the Serving Blueprint repository root and
 `EVIDENCE_DIR` to a new external evidence directory:
 
 The serving source must be the merged explicit profile from the same capture
@@ -222,10 +222,10 @@ Combine it with the native swimlane through the harness renderer; do not use a
 metrics-derived serving trace as a substitute:
 
 ```bash
-python "$SKILL_DIR/scripts/render_serving_strace.py" \
+python "$BLUEPRINT_ROOT/scripts/render_serving_strace.py" \
   --manifest "$EVIDENCE_DIR/host-sources.json" \
   --output "$EVIDENCE_DIR/serving-strace-swimlane.json"
-python "$SKILL_DIR/scripts/trace_tools.py" analyze \
+python "$BLUEPRINT_ROOT/scripts/trace_tools.py" analyze \
   --trace "$EVIDENCE_DIR/serving-strace-swimlane.json" \
   --output "$EVIDENCE_DIR/host-summary.json" \
   --markdown "$EVIDENCE_DIR/host-summary.md" \

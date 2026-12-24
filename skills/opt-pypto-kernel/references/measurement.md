@@ -41,7 +41,7 @@ Choose the next probe by expected exposed benefit, relevance and verification co
 
 ## Portable comparison records
 
-The bundled [compare_results.py](../scripts/compare_results.py) uses only Python's standard library. Run it relative to this skill's directory:
+The shared [compare_results.py](../../../scripts/compare_results.py) uses only Python's standard library. Run it from the Blueprint repository root:
 
 ```bash
 python scripts/compare_results.py --baseline before.json --candidate after.json

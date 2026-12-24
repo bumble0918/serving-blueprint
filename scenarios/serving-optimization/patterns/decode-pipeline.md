@@ -21,13 +21,13 @@ tags: ["chain", "decode", "runtime"]
 | 阶段 | 入口 | 产物 / 退出条件 |
 | --- | --- | --- |
 | 输入 | decode 场景 | 固定负载、实际 B、质量、SLO、资源、版本 |
-| 基线 | [冻结规程](../../../workflow.md) | 可重放 reference、原始样本与有效请求集合 |
+| 基线 | [冻结规程](../../../AGENTS.md) | 可重放 reference、原始样本与有效请求集合 |
 | 诊断 | [步间时间线](../../../diagnostics/decode-idle.md) | 暴露气泡、原因、反证与可重叠工作 |
 | 选择 | [设备异步下发](../../../domains/pypto-serving-design/runtime/async-dispatch.md) | 一个有限候选，预期隐藏时间与代价 |
 | 前提检查 | [缓冲生命周期](../../../domains/pypto-serving-design/runtime/task-args-and-buffers.md) | 核查接口、依赖、缓冲所有权和在途容量 |
 | 实施 | [异步接线](../../../implementations/runtime-simpler/async-dispatch.md) | 明确输入/输出/state lease 所有权与错误处理 |
 | 验证 | 正式设备验证计划 | 正确性、重叠证据、干净 E2E 和独立服务复验 |
-| 回写 | [维护流程](../../../workflow.md) | 接受/拒绝、适用范围、失败与复查条件 |
+| 回写 | [维护说明](../../../docs/architecture.md) | 接受/拒绝、适用范围、失败与复查条件 |
 
 ## 实验顺序
 
