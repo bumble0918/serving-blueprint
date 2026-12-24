@@ -1,6 +1,6 @@
 # Serving Blueprint
 
-面向 PyPTO/昇腾推理服务的验收契约、验证器与参考资料仓库。当前 `validation/delivery/` 校验独立模型服务包（12 文件白名单）。
+面向 PyPTO/昇腾推理服务的验收契约、验证器与参考资料仓库。支持灵活目录独立包、`pypto-serving` 集成目标、毕业对比及兼容旧版 12 文件白名单。
 
 ## 协作边界
 
@@ -15,7 +15,8 @@ flowchart TB
     IP -->|"按 commit 检出与隔离"| PS
     IP -->|"按 commit 检出与隔离"| MR
 
-    SB -->|"独立包黑盒验收"| MR
+    SB -->|"黑盒契约与目标适配验收"| MR
+    SB -->|"黑盒契约与目标适配验收"| PS
 ```
 
 ## 快速入口
@@ -49,7 +50,8 @@ export TASK_INPUT="$PWD/../task-input.yaml"
 - `AGENTS.md` / `playground-module.json`：Agent 操作说明与 `infra-playground` 模块描述符。
 - `docs/`：架构与维护说明、场景索引。
 - `scenarios/`：各任务场景的 `input_spec.yaml`、目标与工作流。
-- `validation/`：Serving 行为、精度、性能、Profile 与独立包交付验证器。
+- `contracts/`：跨目标共享 Serving 黑盒验证契约（`serving_contract.yaml`）。
+- `validation/`：Serving 行为、精度、性能、Profile、预检、目标适配、统一终审门禁、旧版 12 文件交付验证与 `negative_boundaries.jsonl` 读写工具。
 - `scripts/`：全仓唯一共享 Python 工具库（证据检查、结果比较与 trace 工具）。
 - `diagnostics/`：症状到瓶颈的排查路径与诊断文档。
 - `domains/`：通用 Serving、PyPTO 设计与模型结构优化参考卡。

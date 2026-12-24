@@ -29,7 +29,7 @@ IDENTITY = {"spec_sha256": SPEC_HASH, "package_sha256": PACKAGE_HASH}
 class ValidationTests(unittest.TestCase):
     def test_model_adaption_spec_integrates_with_serving_cli_checks(self):
         spec = load_spec(ROOT / "scenarios/model-adaption/input_spec.yaml")
-        contract = load_spec(ROOT / "validation/serving/contract.yaml")
+        contract = load_spec(ROOT / "contracts/serving_contract.yaml")
         command, parallel_sizes = add_parallel_flags(
             ["./run.sh"], spec["deployment"], contract["parallel_cli_flags"],
         )
@@ -64,12 +64,12 @@ class ValidationTests(unittest.TestCase):
             self.assertEqual(check_chat("http://localhost", {}, stream=True)["status"], "passed")
 
     def test_unrelated_metrics_do_not_satisfy_latency_observability(self):
-        contract = load_spec(ROOT / "validation/serving/contract.yaml")
+        contract = load_spec(ROOT / "contracts/serving_contract.yaml")
         checks = check_metric_deltas("unrelated 1\n", "unrelated 2\n", contract)
         self.assertEqual(checks["status"], "failed")
 
     def test_trace_event_alone_is_not_feature_evidence(self):
-        contract = load_spec(ROOT / "validation/serving/contract.yaml")
+        contract = load_spec(ROOT / "contracts/serving_contract.yaml")
         features = {"chunked-prefill", "paged-attention"}
         with TemporaryDirectory() as directory:
             root = Path(directory)

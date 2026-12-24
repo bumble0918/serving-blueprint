@@ -1,6 +1,6 @@
 # Serving Blueprint — Agent Guide
 
-**Source precedence**: `target repo latest mainline + actual device/validator outputs` > `this repo's validators and input_spec.yaml` > `prose docs`. When a doc conflicts with mainline code, follow mainline code.
+**Source precedence**: `target repo latest mainline + actual device/validator outputs` > `this repo's contracts/validators and input_spec.yaml` > `prose docs`. When a doc conflicts with mainline code, follow mainline code.
 
 ## Task Routing
 
@@ -14,15 +14,18 @@ Read `TASK_INPUT` and only the target scenario's `input_spec.yaml`, `goal.md` (i
 ## Runnable Validators (Prefer Cheap Checks First)
 
 - Repo self-check (CPU, seconds, requires `pyyaml`): `python3 -m unittest discover -s tests -v`
-- Serving static/runtime checks: `validation/serving/run_serving_validation.py` (`--static-only` runs in seconds; runtime probes require the target service)
+- No-device preflight (spec basics and explicit read-only diff ACL): `python3 -m validation.preflight --spec ...`
+- Serving checks: `validation/serving/run_serving_validation.py` (`--static-only` runs in seconds; runtime probes require the target service; flat `--help` flag checks are enabled for `schema: 1` and opt-in for `schema: 2`)
 - Accuracy / clean A/B performance checks: `validation/accuracy/run_accuracy.py`, `validation/performance/compare_performance.py`
-- Standalone delivery gate: `validation/delivery/validate_delivery.py` (currently enforces the 12-file whitelist in `scripts/evidence.py:PRODUCTION_FILES` and requires serving, performance, accuracy, and isolated replay evidence)
+- Unified release gate (flexible standalone, integrated, or graduation targets): `python3 -m validation.release_gate --spec ... --serving ... --output ...`
+- Legacy strict 12-file delivery gate: `validation/delivery/validate_delivery.py`
+- Negative-boundary ledger (optional JSONL record/query): `python3 -m validation.negative_boundaries {record,query}`
 
 See `validation/<subdir>/README.md` or `--help` for CLI flags. Prefer cheap local checks before expensive multi-device runs.
 
 ## Boundaries
 
-- Do not modify frozen inputs (`TASK_INPUT`), reference baselines, datasets, or `validation/` to make a check pass.
+- Do not modify frozen inputs (`TASK_INPUT`), reference baselines, datasets, `contracts/`, `scripts/`, or `validation/` to make a check pass.
 - Do not skip required checks, weaken thresholds, or report a partial check as full acceptance; bind final evidence to one artifact identity and state unverified boundaries explicitly.
 - Do not duplicate `scripts/*.py` in subdirectories or leave broken relative Markdown links (enforced by `tests/test_repo_hygiene.py`).
 
