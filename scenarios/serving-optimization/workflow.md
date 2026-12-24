@@ -1,32 +1,32 @@
-# Serving 优化工作流
+# Serving Optimization 工作流
 
-## 入口
+适用于已有 PyPTO 服务（独立制品或主仓集成目标）的高频性能与资源优化迭代。Agent 可自主决定排查与实验顺序，但正式验收必须满足 clean A/B、精度与终审红线。
 
-已有 PyPTO Serving 需要改善 TTFT、TPOT、ITL、吞吐、goodput、容量、稳定性或资源成本时进入本流程。
+## 1. 预检与基线冻结
 
-## 阶段
+1. 复制 `input_spec.yaml` 到仓库外填写（主仓集成目标按注释切换 `target.type: pypto_serving_integrated` 与 `model_family`），通过 `TASK_INPUT` 传入并运行预检：
+   ```bash
+   python3 -m validation.preflight --spec "$TASK_INPUT"
+   ```
+2. 按 `existing_service` 源码与启动命令复现基线，确认基础 HTTP/SSE、状态续接、并发隔离与资源回收正常，冻结可复现的基线指标及对照版本（如 `vllm-ascend`）。
 
-1. 读取 `TASK_INPUT`、源码、权重、runtime、拓扑、请求和验收合同。
-2. `task.mode: optimize` 时按 `existing_service` 的源码、版本和 argv 复现已有服务。从模型生成场景进入时，使用该场景已通过功能准入的定制服务。核对普通和流式 API、状态、batch、缓存、停止和资源回收，将通过正确性检查的版本作为只读 baseline。
-3. 使用 vLLM-Ascend 或任务指定实现建立匹配对照。生成场景已有同一制品、同一环境和请求合同的基线证据时，核验后复用。
-4. 运行 validation/serving/ 的静态和运行时检查，确认候选服务仍支持输入要求的 API、CLI、metrics、生命周期和 serving 特性。
-5. 读取 Serving Profile 设计、diagnostics/pypto-serving-profiling.md、diagnostics/e2e-trace.md 和当前症状对应的诊断。
-6. 按固定 warmup 启动 bounded profile window，生成 serving trace 和每个实际 rank 的 Simpler Host STRACE。
-7. 检查 trace 完整性，关联请求、batch、invocation、rank、device 和 task，形成一个可证伪的瓶颈假设。
-8. 从通用 serving 设计或 PyPTO kernel 优化技能中选择一个与瓶颈匹配的机制，记录预期收益和代价。
-9. 在隔离编辑面实施候选。每轮只改变一个机制，冻结输入、reference、容差、指标定义和验收门槛。
-10. 运行受影响的组件或整网精度、correctness、state、capacity、failure regression 和 validation/serving/ 特性回归。涉及 PyPTO 模型、权重、量化、状态或 kernel 时，按[分层精度验证](../../domains/pypto-serving-design/model-validation/layered-precision-verification.md)判断 L1、L2 和 L3 的影响范围。
-11. 关闭诊断插桩，使用相同请求、状态、设备和统计口径做 clean A/B。
-12. 接受、拒绝、回滚或记录未决状态。达到任务目标后，将最终候选及其包外证据交给交付回归。由模型生成进入本场景时，将候选返回生成工作流完成准确率和独立部署。[交付回归](../delivery-regression/workflow.md)
+## 2. 有界 Profiling 与假设驱动迭代
 
-## Serving 与 Kernel 交接
+1. 读取相关诊断入口（[PyPTO Serving profiling](../../diagnostics/pypto-serving-profiling.md)、[端到端 trace](../../diagnostics/e2e-trace.md)），优先使用已安装的 `hw-native-sys/pypto-skills` 采集/评测工具，在固定 warmup 后采集有界窗口 trace，将延迟拆解到请求、调度、Host、通信、device 与算子层。
+2. 结合瓶颈选择对应机制（Host/Serving 侧参考[服务侧优化参考](../../skills/opt-pypto-serving/references/serving-side-optimization.md)，算子热点转入[PyPTO Kernel 优化](../../skills/opt-pypto-kernel/SKILL.md)），在隔离工作区做单机制改动；局部 kernel 收益必须回到完整 serving 合同复测。
+3. 每次改动后运行受影响的功能、状态与精度回归（涉及模型/权重/算子时参考[分层精度验证](../../domains/pypto-serving-design/model-validation/layered-precision-verification.md)）。
+4. 对失败、回退或触发限制的假设，记录至失败边界账本（`entry.json` 需含 `context`、`hypothesis`、`failure_class`、`root_cause_signature`、`reversible_condition` 字段）：
+   ```bash
+   python3 -m validation.negative_boundaries record \
+     --input "$EVIDENCE_DIR/boundary-entry.json" \
+     --ledger "$EVIDENCE_DIR/negative_boundaries.jsonl"
+   ```
 
-Serving trace 和设备证据都指向算子时，进入 [PyPTO Kernel 优化技能](../../skills/opt-pypto-kernel/SKILL.md)。局部 kernel 收益必须回到完整 serving 请求合同测量。
+## 3. Clean A/B、精度与终审
 
-## 性能测评
-
-需要正式 serving benchmark 时，依次完成合同和 P/D 预检、固定长度开发验证、AgentX 或任务指定轨迹、结果分析、候选优化、轨迹复测和端到端验收。正式 benchmark 关闭诊断插桩。
-
-## 证据
-
-每次尝试记录 Blueprint commit、Task input hash、源码和 runtime 身份、假设、profile 窗口、代码修改、正确性、性能、资源和决定。证据不足时使用 `inconclusive` 或 `unfinished`。
+1. **关闭所有诊断插桩**，按冻结的 `workload` 矩阵与预热条件执行 clean A/B，通过 `validation/performance/compare_performance.py` 核对逐点 TTFT/TPOT 统计量与 SLO。
+2. 性能达标后，对同一候选身份运行完整数据集 split 精度评测（`validation/accuracy/run_accuracy.py`）和 [Serving 特性验证](../../validation/serving/README.md)。
+3. 运行统一终审门禁：
+   - 独立制品（`standalone_artifact`）：传入 `--package`、`--replay`、`--serving`、`--performance`、`--accuracy`、`--output`；
+   - 主仓集成（`pypto_serving_integrated`）：传入 `--target-descriptor`、`--serving`、`--performance`、`--accuracy`、`--output`。
+   将结果与尝试记录保存到包外证据目录；若由孵化或毕业流程进入本场景，将达标候选交回原流程完成收口。

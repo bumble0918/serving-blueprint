@@ -1,0 +1,110 @@
+schema: 2
+task:
+  scenario: graduation
+  mode: graduate
+target:
+  type: graduation_compare
+  packaging_profile: flexible
+  model_family: <model-family>
+  check_cli_flags: false
+  graduation_thresholds:
+    max_accuracy_drop_percent: 0.5
+    max_slowdown: 1.05  # Values < 1.0 enforce required speedup over baseline
+# Optional: explicit read-only paths enforced by validation.preflight diff ACL.
+readonly_paths: []
+model:
+  model_root: /absolute/path/to/model-checkpoint
+  expected_revision: null
+  capabilities: [text-generation]
+  execution_mode: unified  # unified: mixed P/D entry; separate: prefill + decode entries
+  execution_batch_sizes: [1, 4, 16, 32]
+deployment:
+  platform: a3
+  pypto_env_script: /absolute/path/to/activate-pypto-env.sh
+  device_assignment: <device-scheduler-or-ids>
+  dp: 1
+  tp: 2
+  ep: 1
+  max_model_len: 32768
+  max_num_batched_tokens: 8192
+  max_num_seqs: 32
+  long_prefill_token_threshold: 0
+  dtype: bfloat16
+  host: 127.0.0.1
+  port: 8000
+  served_model_name: example-model
+speculative:
+  enabled: false
+  method: null
+  num_speculative_tokens: null
+features:
+  required:
+    - continuous-batching
+    - chunked-prefill
+    - paged-attention
+    - kv-cache-management
+    - asynchronous-scheduling
+    - incremental-detokenization
+    - http
+    - sse
+    - chat-template
+    - ttft-tpot-observability
+    - tensor-parallelism
+  disabled: []
+  optional: [seed, prefix-caching]
+  sampling: [temperature, top_p, top_k]
+workload:
+  interface: chat-completions
+  stream: [false, true]
+  performance_cases:
+    - id: short
+      prompt_tokens: 128
+      output_tokens: 128
+      concurrency: [1, 4, 16, 32]
+    - id: standard
+      prompt_tokens: 512
+      output_tokens: 512
+      concurrency: [1, 4, 16, 32]
+    - id: long-prefill
+      prompt_tokens: 8192
+      output_tokens: 512
+      concurrency: [4, 16]
+  capacity_cases:
+    - id: full-prefill-budget
+      prompt_tokens: 8192
+      output_tokens: 128
+      concurrency: 1
+  arrival: closed-loop
+  requests_per_point: 50
+  warmup_requests: 10
+  repetitions: 3
+  prefix_cache_enabled: false
+  sampling:
+    - temperature: 0
+    - temperature: 0.8
+      top_p: 0.9
+      top_k: 40
+      seed: 1234
+  performance_sampling_index: 0
+  slo:
+    p95_ttft_ms: null
+    p95_tpot_ms: null
+    min_output_tokens_per_s: null
+# Dual-baseline contract enforced by validation.release_gate:
+# 1) performance.baseline (via --performance) compares candidate against external reference at performance.max_slowdown.
+# 2) target.graduation_thresholds (via --graduation-baseline) separately compares candidate against the incubated standalone package.
+performance:
+  baseline: vllm-ascend
+  baseline_version: v0.30.0
+  required_metrics: [ttft, tpot]
+  latency_statistics: [p50, p95]
+  max_slowdown: 1.0
+accuracy:
+  split: test
+  dataset_config: gsm8k_gen_0_shot_cot_chat_prompt.py
+  max_out_len: 2048
+  client_concurrency: 32
+  score_threshold_percent: 85
+# Caller/operator metadata (not consumed by preflight/release_gate).
+delivery:
+  evidence_dir: /absolute/path/to/evidence/graduation

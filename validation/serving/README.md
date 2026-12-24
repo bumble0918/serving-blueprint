@@ -66,7 +66,7 @@ service.command 是可执行的 argv 列表。./ 路径相对于生成服务目�
 
 - 验证器启动服务，核对 health 和 models，验证普通 chat completion 的文本、结束原因和 usage，以及 SSE 的内容事件、结束原因与终止帧。
 - metrics 检查命名的指标族和探测前后的 prompt token、生成 token、TTFT、TPOT 变化。
-- 其余必需特性逐项提交真机用例，包含 `chat-template`、增量 detokenize、分页 KV、chunked prefill、并行执行、异步调度、prefix cache 和启用的投机。运行事件可借助 `--profile-trace` 检索，报告标记为 `observed`。最终行为判定来自目标设备上的用例和原始证据。[生成场景中的行为验证](../../scenarios/model-generation/workflow.md)
+- 其余必需特性逐项提交真机用例，包含 `chat-template`、增量 detokenize、分页 KV、chunked prefill、并行执行、异步调度、prefix cache 和启用的投机。运行事件可借助 `--profile-trace` 检索，报告标记为 `observed`。最终行为判定来自目标设备上的用例和原始证据。[模型孵化工作流](../../scenarios/model-incubation/workflow.md)
 
 `--behavior-evidence` 接受包外 JSON。`features` 的键使用 spec 中的特性名，每项写入实际判定、用例 ID 和原始证据路径及摘要。证据路径相对于该 JSON。制品身份与当前验收包一致。[制品身份](../delivery/README.md)
 

@@ -41,7 +41,7 @@ python3 -m unittest discover -s tests -v
 运行任务前，将对应 `scenarios/<scenario>/input_spec.yaml` 复制到仓库外填写，并通过 `TASK_INPUT` 传入（权重、运行环境与原始证据均保存在仓库外部）：
 
 ```bash
-cp -i scenarios/model-adaption/input_spec.yaml ../task-input.yaml
+cp -i scenarios/model-incubation/input_spec.yaml ../task-input.yaml
 export TASK_INPUT="$PWD/../task-input.yaml"
 ```
 

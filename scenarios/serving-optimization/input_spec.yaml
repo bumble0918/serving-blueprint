@@ -1,47 +1,51 @@
-schema: 1
+schema: 2
 task:
   scenario: serving-optimization
   mode: optimize
+target:
+  type: standalone_artifact
+  packaging_profile: flexible
+  check_cli_flags: false
+  # To optimize an integrated pypto-serving target instead, replace the block above with:
+  #   type: pypto_serving_integrated
+  #   model_family: <model-family>
+  #   check_cli_flags: false
+# Optional: explicit read-only paths enforced by validation.preflight diff ACL.
+readonly_paths: []
 existing_service:
-  # Required in optimize mode. The argv runs from source_root in the selected environment.
   source_root: /absolute/path/to/existing-serving
   source_revision: <git-commit-or-source-digest>
   command: ["./run.sh"]
 model:
-  # External read-only checkpoint directory, including config, tokenizer and real shards.
-  model_root: /absolute/path/to/models/Qwen3.8-27B
-  expected_revision: null  # Optional immutable model revision or checksum manifest.
+  model_root: /absolute/path/to/model-checkpoint
+  expected_revision: null
   capabilities: [text-generation]
-  execution_mode: unified  # unified: model_fwd with mixed P/D; separate: prefill_fwd + decode_fwd.
-  # True model-execution batch sizes per DP replica, independently of HTTP concurrency.
-  # Reuse dynamic B/R artifacts instead of compiling every static shape.
+  execution_mode: unified  # unified: mixed P/D entry; separate: prefill + decode entries
   execution_batch_sizes: [1, 4, 16, 32]
 deployment:
-  platform: a3  # Ascend A3, two communicating devices with 64 GiB HBM each.
-  pypto_env_script: /absolute/path/to/activate-pypto-env.sh  # Activates one conda env for PyPTO and vLLM-Ascend.
-  device_assignment: task-submit  # Authorized devices and local job-launch rules for the specified topology.
+  platform: a3
+  pypto_env_script: /absolute/path/to/activate-pypto-env.sh
+  device_assignment: <device-scheduler-or-ids>
   dp: 1
   tp: 2
   ep: 1
-  max_model_len: 133120
-  max_num_batched_tokens: 16384
+  max_model_len: 32768
+  max_num_batched_tokens: 8192
   max_num_seqs: 32
-  long_prefill_token_threshold: 0  # Budget-driven; positive values add a per-request cap.
+  long_prefill_token_threshold: 0
   dtype: bfloat16
   host: 127.0.0.1
   port: 8000
-  served_model_name: qwen3.8-27B
+  served_model_name: example-model
 speculative:
-  enabled: true
-  method: qwen3_5_mtp  # Use the checkpoint's own MTP weights, including state rollback.
-  num_speculative_tokens: 3
+  enabled: false
+  method: null
+  num_speculative_tokens: null
 features:
   required:
-    - mixed-prefill-decode
     - continuous-batching
     - chunked-prefill
     - paged-attention
-    - prefix-caching
     - kv-cache-management
     - asynchronous-scheduling
     - incremental-detokenization
@@ -50,15 +54,12 @@ features:
     - chat-template
     - ttft-tpot-observability
     - tensor-parallelism
-    - speculative-decoding
-  # Add data/expert parallelism when the corresponding deployment value exceeds 1.
   disabled: []
-  optional: [seed]  # Public per-request seed may be implemented, but is not required.
+  optional: [seed, prefix-caching]
   sampling: [temperature, top_p, top_k]
 workload:
   interface: chat-completions
   stream: [false, true]
-  # This input defines the required performance matrix; do not add points implicitly.
   performance_cases:
     - id: short
       prompt_tokens: 128
@@ -68,37 +69,20 @@ workload:
       prompt_tokens: 512
       output_tokens: 512
       concurrency: [1, 4, 16, 32]
-    - id: dataset-representative
-      prompt_tokens: 2048
-      output_tokens: 2048
-      concurrency: [4, 16, 32]
-    - id: long-prefill-mixed
+    - id: long-prefill
       prompt_tokens: 8192
       output_tokens: 512
-      concurrency: [4, 16, 32]
-    - id: long-context-32k
-      prompt_tokens: 32768
-      output_tokens: 128
-      concurrency: [1]
-    - id: long-context-64k
-      prompt_tokens: 65536
-      output_tokens: 128
-      concurrency: [1]
-    - id: max-context
-      prompt_tokens: 132992
-      output_tokens: 128
-      concurrency: [1]
+      concurrency: [4, 16]
   capacity_cases:
     - id: full-prefill-budget
-      prompt_tokens: 16384
+      prompt_tokens: 8192
       output_tokens: 128
       concurrency: 1
   arrival: closed-loop
   requests_per_point: 50
   warmup_requests: 10
   repetitions: 3
-  prefix_cache_enabled: true
-  shared_prefix_tokens: 32
+  prefix_cache_enabled: false
   sampling:
     - temperature: 0
     - temperature: 0.8
@@ -117,11 +101,11 @@ performance:
   latency_statistics: [p50, p95]
   max_slowdown: 1.0
 accuracy:
-  # Evaluate the full split after performance acceptance.
   split: test
   dataset_config: gsm8k_gen_0_shot_cot_chat_prompt.py
   max_out_len: 2048
   client_concurrency: 32
   score_threshold_percent: 85
+# Caller/operator metadata (not consumed by preflight/release_gate).
 delivery:
-  output_dir: /absolute/path/to/delivery/pypto-serving-qwen3.8-27B
+  output_dir: /absolute/path/to/delivery/pypto-serving-example-model
