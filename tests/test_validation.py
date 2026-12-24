@@ -71,21 +71,26 @@ class ValidationTests(unittest.TestCase):
             self.assertEqual(check["status"], "failed")
             self.assertEqual(check["observed"]["invalid_cases"], ["case"])
 
-    def test_model_adaption_spec_integrates_with_serving_cli_checks(self):
-        spec = load_spec(ROOT / "scenarios/model-adaption/input_spec.yaml")
+    def test_model_incubation_spec_integrates_with_serving_cli_checks(self):
+        spec = load_spec(ROOT / "scenarios/model-incubation/input_spec.yaml")
         contract = load_spec(ROOT / "contracts/serving_contract.yaml")
+        deployment = spec["deployment"]
         command, parallel_sizes = add_parallel_flags(
-            ["./run.sh"], spec["deployment"], contract["parallel_cli_flags"],
+            ["./run.sh"], deployment, contract["parallel_cli_flags"],
         )
-        command = add_deployment_flags(command, spec["deployment"])
+        command = add_deployment_flags(command, deployment)
         self.assertEqual(
             parallel_sizes,
-            {"--tensor-parallel-size": 4, "--data-parallel-size": 4, "--expert-parallel-size": 16},
+            {
+                "--tensor-parallel-size": deployment["tp"],
+                "--data-parallel-size": deployment["dp"],
+                "--expert-parallel-size": deployment["ep"],
+            },
         )
         self.assertIn("--max-model-len", command)
-        self.assertIn("32768", command)
+        self.assertIn(str(deployment["max_model_len"]), command)
         self.assertIn("--max-num-seqs", command)
-        self.assertIn("128", command)
+        self.assertIn(str(deployment["max_num_seqs"]), command)
         required, _, disabled = feature_set(spec)
         manifest = {"features": {"supported": sorted(required)}}
         checks = check_feature_declarations(manifest, required, disabled)
@@ -274,7 +279,7 @@ class ValidationTests(unittest.TestCase):
         spec["workload"]["repetitions"] = 1
         spec["workload"]["slo"]["p95_tpot_ms"] = 3
         baseline = {
-            "identity": {"spec_sha256": SPEC_HASH}, "engine": "vllm-ascend",
+            "identity": {"spec_sha256": SPEC_HASH}, "engine": spec["performance"]["baseline"],
             "engine_version": spec["performance"]["baseline_version"], "workload_sha256": "c" * 64,
             "profiling_enabled": False, "cases": [
                 {"id": "short", "concurrency": 1, "prompt_tokens": 128, "output_tokens": 128, "rounds": [
