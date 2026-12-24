@@ -64,11 +64,17 @@ def trace_events(path: Path) -> list[dict[str, Any]]:
     return [event for event in events if isinstance(event, dict)]
 
 
-def required_serving_probes(required: set[str], metrics_format: str) -> set[str]:
+def required_serving_probes(
+    required: set[str],
+    metrics_format: str = "prometheus",
+    *,
+    require_cli_flags: bool = True,
+) -> set[str]:
     if metrics_format not in ("prometheus", "json"):
         raise ValueError(f"unsupported metrics format: {metrics_format}")
-    probes = {"manifest.command", "manifest.features", "cli.required_flags",
-              "runtime.start", "runtime.shutdown"}
+    probes = {"manifest.command", "manifest.features", "runtime.start", "runtime.shutdown"}
+    if require_cli_flags:
+        probes.add("cli.required_flags")
     for feature, feature_probes in (
         ("http", {"http.health", "http.models", "http.chat_completion"}),
         ("sse", {"http.sse"}),

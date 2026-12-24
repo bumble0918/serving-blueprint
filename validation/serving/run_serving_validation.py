@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from scripts.evidence import package_digest, sha256
+from scripts.evidence import HEX40_RE, load_spec, package_digest, sha256
+from validation.targets import build_serving_identity, resolve_target_config, verify_serving_unchanged
 
 from .behavior_evidence import check_behavior
 from .cli_checks import (
@@ -76,7 +78,25 @@ def _write_report(path: Path, checks: list[dict[str, Any]], metadata: dict[str, 
 
 
 def _load_contract() -> dict[str, Any]:
-    return load_yaml(Path(__file__).with_name("contract.yaml"))
+    contract_path = Path(__file__).resolve().parents[2] / "contracts" / "serving_contract.yaml"
+    return load_yaml(contract_path)
+
+
+def _required_cli_flags(
+    contract: dict[str, Any],
+    required_features: set[str],
+    parallel_sizes: dict[str, int],
+) -> tuple[str, ...]:
+    flags: list[str] = list(contract.get("required_cli_flags") or [])
+    feature_flags = contract.get("feature_cli_flags") or {}
+    for feature in sorted(required_features):
+        for flag in feature_flags.get(feature, ()):
+            if flag not in flags:
+                flags.append(flag)
+    for flag in parallel_sizes:
+        if flag not in flags:
+            flags.append(flag)
+    return tuple(flags)
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -92,7 +112,7 @@ def _run(args: argparse.Namespace) -> int:
     }
 
     try:
-        spec = load_yaml(spec_path)
+        spec = load_spec(spec_path)
         manifest = load_yaml(manifest_path)
         contract = _load_contract()
     except (OSError, ValueError, RuntimeError) as exc:
@@ -102,15 +122,40 @@ def _run(args: argparse.Namespace) -> int:
             metadata,
         )
 
-    identity = {"spec_sha256": sha256(spec_path)}
-    if not args.static_only:
-        try:
-            identity["package_sha256"] = package_digest(service_root)
-        except (OSError, ValueError):
-            # General serving probes also accept directory layouts outside the production package.
-            pass
-    if args.pypto_revision:
-        identity["pypto_revision"] = args.pypto_revision
+    spec_hash = sha256(spec_path)
+    target_cfg = None
+    try:
+        if spec.get("schema") == 2:
+            target_cfg = resolve_target_config(spec)
+            target_desc = Path(args.target_descriptor).resolve() if args.target_descriptor else None
+            baseline_pkg = Path(args.baseline_package).resolve() if args.baseline_package else None
+            identity = build_serving_identity(
+                service_root,
+                spec,
+                spec_hash,
+                target_cfg,
+                pypto_revision=args.pypto_revision,
+                target_descriptor_path=target_desc,
+                baseline_package_path=baseline_pkg,
+            )
+            metadata["target_type"] = target_cfg["type"]
+        else:
+            identity = {"spec_sha256": spec_hash}
+            if not args.static_only:
+                try:
+                    identity["package_sha256"] = package_digest(service_root)
+                except (OSError, ValueError):
+                    pass
+            if args.pypto_revision:
+                if not HEX40_RE.fullmatch(args.pypto_revision):
+                    raise ValueError("pypto_revision must be a 40-char lowercase hex commit")
+                identity["pypto_revision"] = args.pypto_revision
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return _write_report(
+            output_path,
+            [result("validator.identity", "validator", "failed", error=exc)],
+            metadata,
+        )
     metadata["identity"] = identity
     metadata["scope"] = "static" if args.static_only else "runtime"
 
@@ -128,27 +173,30 @@ def _run(args: argparse.Namespace) -> int:
     metadata["metrics_format"] = service.get("metrics_format", "prometheus")
     deployment = spec.get("deployment") or {}
     command = _resolve_command(service["command"], service_root)
-    try:
-        command, parallel_sizes = add_parallel_flags(
-            command, deployment, contract["parallel_cli_flags"],
-        )
-        command = add_deployment_flags(command, deployment)
-    except ValueError as exc:
-        checks.append(result("cli.parallel_sizes", "cli-contract", "failed", error=exc))
-        return _write_report(output_path, checks, metadata)
-    if parallel_sizes:
-        metadata["parallel_sizes"] = parallel_sizes
     env_script = _resolve_path(
         deployment.get("pypto_env_script"),
         spec_path.parent,
     )
-    required_flags = (*contract["required_cli_flags"], *parallel_sizes)
-    checks.extend(check_help(
-        command,
-        service_root,
-        flags=required_flags,
-        env_script=env_script,
-    ))
+    check_cli = True if target_cfg is None else target_cfg["check_cli_flags"]
+    metadata["cli_flags_checked"] = check_cli
+    if check_cli:
+        try:
+            command, parallel_sizes = add_parallel_flags(
+                command, deployment, contract["parallel_cli_flags"],
+            )
+            command = add_deployment_flags(command, deployment)
+        except ValueError as exc:
+            checks.append(result("cli.parallel_sizes", "cli-contract", "failed", error=exc))
+            return _write_report(output_path, checks, metadata)
+        if parallel_sizes:
+            metadata["parallel_sizes"] = parallel_sizes
+        required_flags = _required_cli_flags(contract, required, parallel_sizes)
+        checks.extend(check_help(
+            command,
+            service_root,
+            flags=required_flags,
+            env_script=env_script,
+        ))
 
     if args.static_only or any(check["status"] == "failed" for check in checks):
         return _write_report(output_path, checks, metadata)
@@ -254,7 +302,7 @@ def _run(args: argparse.Namespace) -> int:
         ))
 
     if ready:
-        expected_probes = required_serving_probes(required, metrics_format)
+        expected_probes = required_serving_probes(required, metrics_format, require_cli_flags=check_cli)
         observed_probes = {check["id"] for check in checks}
         missing_probes = sorted(expected_probes - observed_probes)
         if missing_probes:
@@ -278,10 +326,15 @@ def _run(args: argparse.Namespace) -> int:
         behavior_path = Path(args.behavior_evidence).resolve() if args.behavior_evidence else None
         checks.extend(check_behavior(required, behavior_path, identity, service_root, contract))
         if behavior_path is not None:
-            metadata["behavior_evidence"] = {"path": str(behavior_path), "sha256": sha256(behavior_path)}
+            metadata["behavior_evidence"] = {
+                "path": os.path.relpath(behavior_path, output_path.parent),
+                "sha256": sha256(behavior_path),
+            }
         if sha256(spec_path) != identity["spec_sha256"]:
             raise ValueError("task input changed during serving validation")
-        if "package_sha256" in identity and package_digest(service_root) != identity["package_sha256"]:
+        if target_cfg is not None:
+            verify_serving_unchanged(service_root, identity, target_cfg)
+        elif "package_sha256" in identity and package_digest(service_root) != identity["package_sha256"]:
             raise ValueError("production files changed during serving validation")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         checks.append(result("behavior.evidence", "validator", "failed", error=exc))
@@ -297,6 +350,8 @@ def main() -> int:
     parser.add_argument("--profile-trace", help="Chrome trace used for behavior checks")
     parser.add_argument("--behavior-evidence", help="Reviewed target-device behavior report")
     parser.add_argument("--pypto-revision", help="Full PyPTO commit observed in the target runtime")
+    parser.add_argument("--target-descriptor", help="Integrated target descriptor JSON (schema: 2)")
+    parser.add_argument("--baseline-package", help="Standalone baseline package dir (graduation_compare)")
     parser.add_argument("--static-only", action="store_true")
     args = parser.parse_args()
     try:
