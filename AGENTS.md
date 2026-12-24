@@ -4,10 +4,10 @@
 
 ## Task Routing
 
-- `scenarios/model-generation/` — build a standalone serving package from scratch.
-- `scenarios/model-adaption/` — wrap an existing PyPTO model into a standalone serving package (validate with `validation/serving/run_serving_validation.py`; its `input_spec.yaml` omits performance and accuracy, so `validate_delivery.py` does not apply).
-- `scenarios/serving-optimization/` — profile and optimize an existing service.
-- `scenarios/README.md` — all other scenarios.
+- `scenarios/model-incubation/` — generate a standalone serving package or adapt an existing PyPTO model (`standalone_artifact`, default `flexible`).
+- `scenarios/model-integration/` — integrate a model directly into `pypto-serving` (`pypto_serving_integrated`; optional `graduation_compare` mode for standalone-vs-integrated graduation equivalence).
+- `scenarios/serving-optimization/` — profile and optimize an existing service (`standalone_artifact` or `pypto_serving_integrated`).
+- `scenarios/README.md` — 3-scenario admission rule, `compatibility-upgrade` stack-upgrade regression usage, and mapping for historical entries.
 
 Read `TASK_INPUT` and only the target scenario's `input_spec.yaml`, `goal.md` (if present), and `workflow.md`, then load only the validator/reference files needed for the current step. Do not preload all `domains/` or `skills/`.
 
@@ -17,7 +17,7 @@ Read `TASK_INPUT` and only the target scenario's `input_spec.yaml`, `goal.md` (i
 - No-device preflight (spec basics and explicit read-only diff ACL): `python3 -m validation.preflight --spec ...`
 - Serving checks: `validation/serving/run_serving_validation.py` (`--static-only` runs in seconds; runtime probes require the target service; flat `--help` flag checks are enabled for `schema: 1` and opt-in for `schema: 2`)
 - Accuracy / clean A/B performance checks: `validation/accuracy/run_accuracy.py`, `validation/performance/compare_performance.py`
-- Unified release gate (flexible standalone, integrated, or graduation targets): `python3 -m validation.release_gate --spec ... --serving ... --output ...`
+- Unified release gate (flexible standalone, integrated, or optional `graduation_compare` targets): `python3 -m validation.release_gate --spec ... --serving ... --output ...`
 - Legacy strict 12-file delivery gate: `validation/delivery/validate_delivery.py`
 - Negative-boundary ledger (optional JSONL record/query): `python3 -m validation.negative_boundaries {record,query}`
 

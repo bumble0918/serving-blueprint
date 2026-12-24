@@ -48,6 +48,20 @@ features:
 
 service.command 是可执行的 argv 列表。./ 路径相对于生成服务目录，$ 加 {SERVICE_ROOT} 可用于显式引用该目录。features.supported 必须覆盖输入 YAML 的 required 集合，并且不能包含 disabled 集合。
 
+对于 `pypto_serving_integrated` 目标，最小 `serving_manifest.yaml` 示例（直接指向目标仓启动命令，`--service-root` 传入 `$TARGET_REPO`）：
+
+~~~yaml
+schema: 1
+service:
+  command: ["python3", "-m", "<serving-entrypoint>", "--model", "/absolute/path/to/model-checkpoint"]
+  host: 127.0.0.1
+  port: 8000
+  model_name: example-model
+  endpoints: {health: /health, models: /v1/models, chat_completions: /v1/chat/completions, metrics: /metrics}
+features:
+  supported: [http, sse, ttft-tpot-observability]
+~~~
+
 ## 启动参数
 
 启用单进程 CLI 参数检查时（`schema: 1` 默认开启，`schema: 2` 需在 `target.check_cli_flags: true` 显式开启），验证器检查 `--help` 是否列出 `--max-num-batched-tokens`、`--max-num-seqs` 和 `--max-model-len`；仅当 `chunked-prefill` 属于必需特性时额外检查 `--long-prefill-token-threshold`。输入 YAML 中配置的部署参数会传给服务，manifest 中显式设置的调度参数及并行度必须与 spec 一致。多角色部署（如 1P1D / Router）默认跳过扁平 `--help` 参数检查，直接验证对外入口黑盒协议。
@@ -66,7 +80,7 @@ service.command 是可执行的 argv 列表。./ 路径相对于生成服务目�
 
 - 验证器启动服务，核对 health 和 models，验证普通 chat completion 的文本、结束原因和 usage，以及 SSE 的内容事件、结束原因与终止帧。
 - metrics 检查命名的指标族和探测前后的 prompt token、生成 token、TTFT、TPOT 变化。
-- 其余必需特性逐项提交真机用例，包含 `chat-template`、增量 detokenize、分页 KV、chunked prefill、并行执行、异步调度、prefix cache 和启用的投机。运行事件可借助 `--profile-trace` 检索，报告标记为 `observed`。最终行为判定来自目标设备上的用例和原始证据。[生成场景中的行为验证](../../scenarios/model-generation/workflow.md)
+- 其余必需特性逐项提交真机用例，包含 `chat-template`、增量 detokenize、分页 KV、chunked prefill、并行执行、异步调度、prefix cache 和启用的投机。运行事件可借助 `--profile-trace` 检索，报告标记为 `observed`。最终行为判定来自目标设备上的用例和原始证据。[模型孵化工作流](../../scenarios/model-incubation/workflow.md)
 
 `--behavior-evidence` 接受包外 JSON。`features` 的键使用 spec 中的特性名，每项写入实际判定、用例 ID 和原始证据路径及摘要。证据路径相对于该 JSON。制品身份与当前验收包一致。[制品身份](../delivery/README.md)
 

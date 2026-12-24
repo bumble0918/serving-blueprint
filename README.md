@@ -41,7 +41,7 @@ python3 -m unittest discover -s tests -v
 运行任务前，将对应 `scenarios/<scenario>/input_spec.yaml` 复制到仓库外填写，并通过 `TASK_INPUT` 传入（权重、运行环境与原始证据均保存在仓库外部）：
 
 ```bash
-cp -i scenarios/model-adaption/input_spec.yaml ../task-input.yaml
+cp -i scenarios/model-incubation/input_spec.yaml ../task-input.yaml
 export TASK_INPUT="$PWD/../task-input.yaml"
 ```
 
@@ -49,7 +49,7 @@ export TASK_INPUT="$PWD/../task-input.yaml"
 
 - `AGENTS.md` / `playground-module.json`：Agent 操作说明与 `infra-playground` 模块描述符。
 - `docs/`：架构与维护说明、场景索引。
-- `scenarios/`：各任务场景的 `input_spec.yaml`、目标与工作流。
+- `scenarios/`：3 个核心正交场景（`model-incubation`、`model-integration`、`serving-optimization`）的 `input_spec.yaml`、目标与工作流，及历史入口与栈升级回归归口说明。
 - `contracts/`：跨目标共享 Serving 黑盒验证契约（`serving_contract.yaml`）。
 - `validation/`：Serving 行为、精度、性能、Profile、预检、目标适配、统一终审门禁、旧版 12 文件交付验证与 `negative_boundaries.jsonl` 读写工具。
 - `scripts/`：全仓唯一共享 Python 工具库（证据检查、结果比较与 trace 工具）。

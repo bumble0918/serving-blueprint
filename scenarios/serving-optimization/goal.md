@@ -1,24 +1,18 @@
 # Serving Optimization 任务目标
 
-根据 `TASK_INPUT`（由本目录 [input_spec.yaml](input_spec.yaml) 复制并填写的包外输入），以 `existing_service` 指定的已有 PyPTO 服务为只读基线，通过端到端 profiling 与隔离候选优化改善 TTFT、TPOT、ITL、吞吐、goodput、容量、稳定性或资源成本，完成功能回归、性能达标、完整数据集准确率与独立交付验收。
+根据包外 `TASK_INPUT`（由 [input_spec.yaml](input_spec.yaml) 复制填写），以 `existing_service` 为只读基线，通过有界 profiling 定位瓶颈并做隔离候选优化，在满足功能、稳定性与精度合同的前提下改善 TTFT、TPOT、ITL、吞吐或资源成本。
 
-开始前读取仓库根目录的 `AGENTS.md` 与 `scenarios/README.md`，以及本场景的 `input_spec.yaml`、`goal.md` 和 [workflow.md](workflow.md)，再按症状和当前阶段读取所需的 diagnostics、domains、implementations、skills 和 validation 资料。
+开始前先读取根目录 [AGENTS.md](../../AGENTS.md)、本场景 [input_spec.yaml](input_spec.yaml) 和 [workflow.md](workflow.md)；本场景同时适用于独立服务制品（默认 `target.type: standalone_artifact`、`packaging_profile: flexible`）和主仓集成服务（可按模板注释切换为 `target.type: pypto_serving_integrated` + `model_family`）。
 
-先复现并审计 `existing_service` 源码、版本和启动 argv，冻结通过正确性检查的服务 baseline。输入、参考源码、比较器、Blueprint 和只读参考不属于候选编辑面；不把权重、编译缓存、日志或报告写入交付包。
+## 核心约束
 
-## 里程碑
+1. **公平对照与反作弊**：baseline 与 candidate 必须使用相同的模型权重、负载矩阵、采样、预热、设备与统计口径。正式性能比较必须关闭诊断插桩执行 clean A/B，逐点满足 `performance.max_slowdown` 与已填 SLO，不能用吞吐掩盖延迟退化。
+2. **只读边界与单机制隔离**：不修改 `TASK_INPUT`、基线源码/参考实现、数据集、`contracts/`、`scripts/` 或 `validation/`；每轮候选尽量只验证一个机制，保留失败证据与回退理由。
+3. **精度与服务不退化**：涉及数值、状态、权重或 kernel 改动后，必须补跑受影响的精度/状态与服务特性回归；最终候选必须通过完整数据集 split 评测并达到 `accuracy.score_threshold_percent`。
+4. **诚实终审与失败边界**：所有最终证据绑定同一候选身份并交由 `python3 -m validation.release_gate` 判定。被证伪或触发约束冲突的假设写入 `negative_boundaries.jsonl`，避免重复尝试。
 
-```text
-复现已有服务 baseline 与正确性确认
-→ 建立 vLLM-Ascend 或任务指定对照
-→ Serving 特性回归
-→ 有界 profiling 与瓶颈假设
-→ Serving/Host 候选与模型/Kernel 候选（每轮单机制隔离验证）
-→ 关闭插桩 clean A/B 性能达标
-→ 完整数据集精度
-→ 独立部署重放与交付检查（evidence/final/summary.json + 中文离线 HTML 报告）
-```
+## 预期产物
 
-性能合同、采样、prefix cache、预热、请求数、重复次数、TTFT/TPOT 统计量和阈值全部读取 `TASK_INPUT`。逐点 TTFT/TPOT 必须满足输入的 `performance.max_slowdown`，不能用吞吐覆盖失败指标。每个候选记录假设、编辑面、源码/runtime 身份、原始 profile/benchmark、正确性、资源、前后指标和采用或回退理由。
-
-最终证据必须绑定同一最终制品，写入 `evidence/final/summary.json`，并满足本场景和交付工作流定义的验收条件。
+- 经 clean A/B 与完整精度验证的候选服务（独立制品或目标仓集成提交）。
+- 包外性能对照、精度评测、Serving 验证及终审门禁报告（独立制品须含隔离重放证据）。
+- 候选尝试记录（假设、前后指标、取舍理由及负边界账本条目）。
