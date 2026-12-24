@@ -1,13 +1,21 @@
+# Shared serving validation contract.
+# Single source of truth consumed by validation/serving/.
 schema: 1
+
 required_cli_flags:
-  - --long-prefill-token-threshold
   - --max-num-batched-tokens
   - --max-num-seqs
   - --max-model-len
+
+feature_cli_flags:
+  chunked-prefill:
+    - --long-prefill-token-threshold
+
 parallel_cli_flags:
   tp: [--tensor-parallel-size, --tp]
   dp: [--data-parallel-size, --dp]
   ep: [--expert-parallel-size, --ep]
+
 metrics:
   running:
     - num_requests_running
@@ -33,42 +41,26 @@ metrics:
     - request_latency_seconds
     - e2e_request_latency_seconds
     - e2e
+
 features:
   http:
-    checks:
-      - health
-      - models
-      - chat_completion
+    checks: [health, models, chat_completion]
   sse:
-    checks:
-      - streaming_chat_completion
+    checks: [streaming_chat_completion]
   ttft-tpot-observability:
-    checks:
-      - metrics_endpoint
-      - metric_deltas
+    checks: [metrics_endpoint, metric_deltas]
   continuous-batching:
-    profile_events:
-      - batch
+    profile_events: [batch]
   mixed-prefill-decode:
-    profile_events:
-      - mixed
+    profile_events: [mixed]
   chunked-prefill:
-    profile_events:
-      - prefill_chunk
+    profile_events: [prefill_chunk]
   asynchronous-scheduling:
-    profile_events:
-      - async_step
+    profile_events: [async_step]
   prefix-caching:
-    checks:
-      - repeated_prefix
-    profile_events:
-      - prefix_hit
+    checks: [repeated_prefix]
+    profile_events: [prefix_hit]
   kv-cache-management:
-    profile_events:
-      - state_allocate
-      - state_reclaim
+    profile_events: [state_allocate, state_reclaim]
   speculative-decoding:
-    profile_events:
-      - draft
-      - verify
-      - accepted
+    profile_events: [draft, verify, accepted]

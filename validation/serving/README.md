@@ -50,7 +50,7 @@ service.command 是可执行的 argv 列表。./ 路径相对于生成服务目�
 
 ## 启动参数
 
-验证器检查 `--help` 是否列出 `--long-prefill-token-threshold`、`--max-num-batched-tokens`、`--max-num-seqs` 和 `--max-model-len`。输入 YAML 中配置的部署参数会传给服务。manifest 中显式设置的调度参数及并行度必须与 spec 一致。
+启用单进程 CLI 参数检查时（`schema: 1` 默认开启，`schema: 2` 需在 `target.check_cli_flags: true` 显式开启），验证器检查 `--help` 是否列出 `--max-num-batched-tokens`、`--max-num-seqs` 和 `--max-model-len`；仅当 `chunked-prefill` 属于必需特性时额外检查 `--long-prefill-token-threshold`。输入 YAML 中配置的部署参数会传给服务，manifest 中显式设置的调度参数及并行度必须与 spec 一致。多角色部署（如 1P1D / Router）默认跳过扁平 `--help` 参数检查，直接验证对外入口黑盒协议。
 
 | 输入字段 | `--help` 中应列出的参数 | 启动 argv 兼容别名 |
 | --- | --- | --- |

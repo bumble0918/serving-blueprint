@@ -13,7 +13,8 @@
 
 ## 2. 当前实现状态
 
-- **独立服务包验收**：`scripts/evidence.py`（`PRODUCTION_FILES`）与 `validation/delivery/validate_delivery.py` 当前检查 12 文件独立包白名单，且禁止在 `requirements.txt` 中依赖 `pypto-serving`/`pypto-lib` 与参考推理引擎。
+- **多目标验收与默认灵活打包**：`validation/targets.py` 与 `validation/release_gate.py` 支持三类目标——`standalone_artifact`（默认 `flexible` 任意目录摘要，仍禁止 symlink、缓存与外部参考引擎；兼容 `strict_12_file`）、`pypto_serving_integrated`（按 `source_revisions` 与 `model_family` 绑定身份）与 `graduation_compare`（认证基线包 + 集成目标对比精度与全性能矩阵）；`validation/delivery/validate_delivery.py` 复用同一套核心检查原语兼容旧版 12 文件交付。
+- **黑盒优先**：`schema: 2` 默认不强跑单进程扁平 `--help` CLI 参数检查（可按需显式开启 `target.check_cli_flags: true`），避免阻塞多角色部署（如 1P1D / Router）。
 - **工具 Skill 归属**：通用原子工具 Skill 由 `hw-native-sys/pypto-skills` 插件分发；本仓 `skills/` 下仍保留部分本地 Skill 作为过渡副本。
 
 ## 3. 强制机制（本仓已有 vs 外层职责）

@@ -8,15 +8,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from .common import result
+from .common import load_yaml, result
 
-
-DEFAULT_FLAGS = (
-    "--long-prefill-token-threshold",
-    "--max-num-batched-tokens",
-    "--max-num-seqs",
-    "--max-model-len",
-)
 
 DEPLOYMENT_FLAG_KEYS = (
     ("--long-prefill-token-threshold", "long_prefill_token_threshold"),
@@ -132,7 +125,9 @@ def check_help(
     flags: tuple[str, ...] | None = None,
     env_script: Path | None = None,
 ) -> list[dict[str, Any]]:
-    flags = flags or DEFAULT_FLAGS
+    if flags is None:
+        contract_path = Path(__file__).resolve().parents[2] / "contracts" / "serving_contract.yaml"
+        flags = tuple(load_yaml(contract_path)["required_cli_flags"])
     argv = [*command, "--help"]
     if env_script is not None:
         shell_command = f"source {shlex.quote(str(env_script))} && exec {shlex.join(argv)}"
