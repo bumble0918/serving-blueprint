@@ -1,35 +1,59 @@
 # Serving Blueprint
 
-Serving Blueprint 是面向 PyPTO Serving 生成、适配、迁移、部署、诊断、优化、对比、升级和交付的 Task、知识和证据仓库。
+面向 PyPTO/昇腾推理服务的验收契约、验证器与参考资料仓库。当前 `validation/delivery/` 校验独立模型服务包（12 文件白名单）。
 
-## Agent 入口
+## 协作边界
 
-Agent 先读取根目录的 `workflow.md` 与 `AGENTS.md`，按主工作流选择场景后，再读取对应场景目录下的 `input_spec.yaml`、`goal.md` 和 `workflow.md`，以及当前阶段需要的领域知识、参考实现和验证资料。
+```mermaid
+flowchart TB
+    SB["serving-blueprint\n验收契约 / 验证器 / 参考资料"]
+    IP["infra-playground\n版本固化 / 沙箱隔离 / 作业编排 / 榜单"]
+    PS["pypto-serving + pypto-lib\n共享服务底座 / 集成模型 / 算子与观测控制原语"]
+    MR["模型专仓\n单模型定制引擎 / 融合实验 / 独立部署"]
 
-## Task 输入
+    IP -->|"按 commit 装配"| SB
+    IP -->|"按 commit 检出与隔离"| PS
+    IP -->|"按 commit 检出与隔离"| MR
 
-各核心端到端场景分别在 `scenarios/<scenario>/input_spec.yaml` 维护独立的输入模板（如 `scenarios/model-adaption/input_spec.yaml`、`scenarios/model-generation/input_spec.yaml`、`scenarios/serving-optimization/input_spec.yaml`）。将对应场景的 `input_spec.yaml` 复制到仓库外，填写真实模型、权重、tokenizer、runtime、设备和交付信息，并通过 `TASK_INPUT` 指定这份输入。相对路径以输入 YAML 所在目录为准。
+    SB -->|"独立包黑盒验收"| MR
+```
+
+## 快速入口
+
+- Agent 操作说明：[AGENTS.md](AGENTS.md)
+- 架构边界与维护：[docs/architecture.md](docs/architecture.md)
+- 验证器目录索引：[validation/README.md](validation/README.md)
+- 场景索引：[docs/scenario-index.md](docs/scenario-index.md)
+
+## 接入 `infra-playground` 与本地自检
+
+根目录提供 [playground-module.json](playground-module.json)（`schema: 1`、`kind: "tool"`），供 `infra-playground` 按固定 commit 检出引用。
+
+本地运行自检（纯 CPU，需先安装 `pyyaml`）：
+
+```bash
+python3 -m pip install pyyaml
+python3 -m compileall -q scripts validation tests
+python3 -m unittest discover -s tests -v
+```
+
+运行任务前，将对应 `scenarios/<scenario>/input_spec.yaml` 复制到仓库外填写，并通过 `TASK_INPUT` 传入（权重、运行环境与原始证据均保存在仓库外部）：
 
 ```bash
 cp -i scenarios/model-adaption/input_spec.yaml ../task-input.yaml
 export TASK_INPUT="$PWD/../task-input.yaml"
 ```
 
-模型权重、CANN/PyPTO 源码和运行环境由输入 YAML 指定，保存在仓库外部。
+## 当前目录
 
-## 目录
-
-- `workflow.md` 引导 Agent 选择并读取对应的场景入口。
-- `scenarios/` 按任务目标提供场景说明、`input_spec.yaml`、`goal.md` 与具体 `workflow.md`。
-- `diagnostics/` 把现象转换为可验证的瓶颈假设。
-- `domains/` 保存通用 serving 设计、PyPTO 执行设计和模型架构知识。
-- `skills/` 保存 PyPTO serving 与 kernel 优化的操作技能。
-- 外部引擎源码和其他只读参考实现由任务输入指定的外部路径提供，Blueprint 只保存引用约定。
-- `validation/` 保存正确性、性能、profiling 和交付检查，Serving Benchmark 资料位于 `validation/performance/serving-benchmark/`。
-- `scripts/` 保存全仓库共享的证据摘要、trace 处理和渲染辅助脚本。
-- `feedback/` 保存单次尝试过程。
-- `experiments/` 保存经过审阅的可复用经验。
-
-## 内容和证据规则
-
-每个方法说明适用条件、输入、动作、代价、验证和证据边界。失败、无收益、不适用和未完成的尝试都可以保存。历史结果不能直接升级为通用结论，设备验证必须绑定实际模型、负载、runtime 和设备。
+- `AGENTS.md` / `playground-module.json`：Agent 操作说明与 `infra-playground` 模块描述符。
+- `docs/`：架构与维护说明、场景索引。
+- `scenarios/`：各任务场景的 `input_spec.yaml`、目标与工作流。
+- `validation/`：Serving 行为、精度、性能、Profile 与独立包交付验证器。
+- `scripts/`：全仓唯一共享 Python 工具库（证据检查、结果比较与 trace 工具）。
+- `diagnostics/`：症状到瓶颈的排查路径与诊断文档。
+- `domains/`：通用 Serving、PyPTO 设计与模型结构优化参考卡。
+- `implementations/`：PyPTO、Ascend 与 Simpler 的技术实现参考。
+- `skills/`：过渡期本地 Skill（优先使用 `hw-native-sys/pypto-skills` 插件）。
+- `feedback/`、`experiments/`：尝试记录模板与历史案例。
+- `tests/`：CI 必跑的 `unittest` 套件（验证器、Spec 与仓库卫生检查）。

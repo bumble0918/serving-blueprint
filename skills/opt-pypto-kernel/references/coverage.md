@@ -9,7 +9,7 @@ This is a method-level coverage record, not a claim that every historical parame
 | A2/A3 optimization notes | Stage-specific granularity; request KV union; contiguous versus sparse copies; ragged pruning; live Mat/Acc/Vec; cast boundaries; FIFO ownership; inplace WAR; runtime queues/pools; short/long/mixed state | 002–003, 007–009, 011, 015–022 and historical lessons |
 | Full performance methodology | Work/schedule/execution routing; baseline variance; profiling perturbation; generated-code no-op controls; useful work; exact readiness; mailbox versus reusable storage; conditional ring depth and nonadditive gains | Parent, optimization methodology, profiling, 001–003, 005, 007–009, 011, 015–017, 020, 022 |
 | Ten core method cards and extensions | Shared preprocessing, matrix mapping, sufficient state, pools, resource tiling, supported primitives, physical units, numerical proofs, fusion and reductions | 002–015; extensions merge into the same mechanism rather than operator-specific duplicates |
-| Measurement reference | Input/build/acceptance seals; refresh/resident controls; task/caller/distributed metrics; sample presence; ranking and noisy controls | Parent and measurement reference; bundled comparison script |
+| Measurement reference | Input/build/acceptance seals; refresh/resident controls; task/caller/distributed metrics; sample presence; ranking and noisy controls | Parent and measurement reference; shared `scripts/compare_results.py` |
 | Sparse MLA case versions | Reuse across heads/queries, bounded selected cache, native consumed-output probes, split FIFO startup, direct/fused gather counterexamples, ABI/output liveness, calibrated cache counters | 003–005, 007–011, 014–015, 018; portable cases |
 | C2A full case versions | Group-packed scales, shared projection inputs, query retention/layout, independent request score/select chains, co-start/cohort controls, native raw ABI, reciprocal/subnormal proofs, output publication and final acknowledgements | 002–003, 007–017, 021–024; portable cases |
 | SWA case versions | Cache scale/pitch ABI, typed parent propagation, masks/sinks, direct one-window route, full-index guards, cache-publication pools, generic specialization extents and admission versus packing | 002–003, 005, 007–015, 020–022; portable cases |
@@ -34,7 +34,7 @@ This is a method-level coverage record, not a claim that every historical parame
 | Experiment-priority note | Real skewed packed work, non-overlapping phase contribution, conditional Amdahl estimate, structural-before-sweep priority and scoped external comparisons | Parent and measurement reference |
 | Projection/pipeline case | Adjacent N tiles with bounded Vector delivery, output-axis fusion, independent K stagger, FIFO depth ownership, lower byte counts that regress, Split-KV composition costs | 002–004, 007–011, 015, 024; portable cases |
 | Stateful chunked case | Serial state versus independent preparation/output snapshots; chunk/solve cost, correlated keys, transpose-hidden state, halo/restore/owner/padding and speculation | New 025 and portable cases |
-| Portable comparison helper | Context/case/validation/sample checks and median distribution report | Bundled scripts/compare_results.py, validated separately |
+| Portable comparison helper | Context/case/validation/sample checks and median distribution report | Shared repository-root scripts/compare_results.py, validated separately |
 
 ## Deliberate exclusions and boundaries
 

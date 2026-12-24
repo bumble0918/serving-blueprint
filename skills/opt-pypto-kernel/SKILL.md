@@ -9,7 +9,7 @@ Use this collection for a standalone PyPTO operator or a task-authorized composi
 
 The collection supplies methods rather than a repository runner. Resolve the target's real entry, reference, comparator, timing adapter, compiler and runtime. No model checkout, benchmark environment variable, external skill installation or particular directory structure is required. The only top-level entry is this `SKILL.md`; each numbered child has its own `SKILL.md`.
 
-Numbered entries cover kernel transformations plus the profiling and resource diagnosis needed to choose them. Host transfer and distributed-protocol methods apply only to those boundaries already included in the requested operator. Public source links are optional evidence; code snippets illustrate version-dependent PyPTO APIs. The optional comparison helper is bundled here and has no repository or framework dependency.
+Numbered entries cover kernel transformations plus the profiling and resource diagnosis needed to choose them. Host transfer and distributed-protocol methods apply only to those boundaries already included in the requested operator. Public source links are optional evidence; code snippets illustrate version-dependent PyPTO APIs. The optional comparison helper lives at the repository root `scripts/compare_results.py` and has no repository or framework dependency.
 
 The loop is **freeze the contract -> establish a correct stable baseline -> profile one question -> select a mechanism -> implement a controlled trial -> validate -> measure the original target -> update the bottleneck**. Use [index.md](index.md) to choose skills and [the methodology](references/optimization-methodology.md) for algorithm/schedule/execution decisions.
 
@@ -37,7 +37,7 @@ Repeat a matched baseline before attributing a small gain. Variation triggers st
 
 Use the task's primary statistic and also retain mean/median/spread where useful. Aligned distributed samples can report each round's maximum rank duration; a global earliest-start/latest-end envelope requires a common clock. Fastest-rank statistics are separately labeled diagnostics, not replacements for a synchronized step metric. Never subtract independent medians to assign stage costs.
 
-The bundled [comparison helper](scripts/compare_results.py) accepts portable JSON records and rejects mismatched experiment contexts, incomplete case sets and failed validation. It reports median ratios; use it as a descriptive supplement when the formal metric uses a different statistic. Its [schema](references/measurement.md#portable-comparison-records) is independent of the target's runner.
+The shared [comparison helper](../../scripts/compare_results.py) accepts portable JSON records and rejects mismatched experiment contexts, incomplete case sets and failed validation. It reports median ratios; use it as a descriptive supplement when the formal metric uses a different statistic. Its [schema](references/measurement.md#portable-comparison-records) is independent of the target's runner.
 
 ## 3. Profile from the task schedule to the hot kernel
 
@@ -92,4 +92,4 @@ Return source diff, exact input/build/timing identities, validation commands/res
 
 Extend a matching mechanism when retaining knowledge; add a numbered skill only for a distinct trigger/transformation/proof obligation. Preserve version-bound failures and recheck conditions without turning them into permanent prohibitions. Do not import source workflows for external issue publication, shared installation updates, search orchestration or model deployment.
 
-[coverage.md](references/coverage.md) records the source-topic audit and explicit exclusions. [sources.md](references/sources.md) contains optional public historical provenance; no procedure requires the referenced repository. All instructions and bundled helpers remain usable when this directory is copied into another project.
+[coverage.md](references/coverage.md) records the source-topic audit and explicit exclusions. [sources.md](references/sources.md) contains optional public historical provenance; no procedure requires the referenced repository. All instructions remain usable when this directory is copied into another project; the optional comparison helper lives in the repository root `scripts/compare_results.py`.

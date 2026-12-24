@@ -25,4 +25,4 @@
 
 ## 实验记录
 
-案例正文保留触发条件、对照和验证方法、代表性观察与适用边界。复测时从当前任务取得负载、软件版本和制品身份，并将逐请求结果、原始计时、配置与采用决定写入对应反馈。一个候选可以分别得到局部、整图和在线结论。 [Serving 优化工作流](../scenarios/serving-optimization/workflow.md) · [反馈记录](../feedback/README.md) · [内容维护约定](../docs/content-conventions.md)
+案例正文保留触发条件、对照和验证方法、代表性观察与适用边界。复测时从当前任务取得负载、软件版本和制品身份，并将逐请求结果、原始计时、配置与采用决定写入对应反馈。一个候选可以分别得到局部、整图和在线结论。 [Serving 优化工作流](../scenarios/serving-optimization/workflow.md) · [反馈记录](../feedback/README.md) · [架构与维护说明](../docs/architecture.md)
