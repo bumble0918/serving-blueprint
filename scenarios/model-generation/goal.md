@@ -2,7 +2,7 @@
 
 根据 `TASK_INPUT`（由本目录 [input_spec.yaml](input_spec.yaml) 复制并填写的包外输入），从模型规格与外部 checkpoint 生成 PyPTO 整网与独立推理服务交付包，完成输入指定的功能、性能、完整数据集准确率与隔离部署验收。
 
-开始前读取仓库根目录的 `AGENTS.md`、`workflow.md`，以及本场景的 `input_spec.yaml`、`goal.md` 和 [workflow.md](workflow.md)，再按当前阶段读取所需的 domains、diagnostics、implementations、skills 和 validation 资料。
+开始前读取仓库根目录的 `AGENTS.md` 与 `scenarios/README.md`，以及本场景的 `input_spec.yaml`、`goal.md` 和 [workflow.md](workflow.md)，再按当前阶段读取所需的 domains、diagnostics、implementations、skills 和 validation 资料。
 
 真实模型权重、tokenizer、PyPTO 运行环境、Simpler、PTOAS、pto-isa、vLLM-Ascend、设备分配和交付目录都从 `TASK_INPUT` 读取。核对实际加载路径和版本，不把实体资源复制进仓库或交付包。输入、参考源码、比较器、Blueprint 和只读参考不属于候选编辑面。
 

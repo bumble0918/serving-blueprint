@@ -20,7 +20,7 @@ The layers organize decisions, not separate skills. Read [the methodology](refer
 
 Every numbered entry supports performance optimization of the requested PyPTO kernel/operator. Most entries change its computation, dataflow, layout or execution. 001 is the profiling/selection method, and 019 diagnoses resource pressure before choosing a transformation; neither diagnostic alone proves a speedup. 023 addresses input transfer/invocation cost only when that boundary is part of the target metric. 020 applies only to a distributed operator already in scope. No entry expands a standalone task into model migration, deployment, SDK installation or external publication.
 
-Code fragments use conditional PyPTO/compiler API examples, not repository helper functions. Resolve them against the actual installed version and retain the task's implementation restrictions. Only the bundled standard-library comparison helper is referenced as an executable script; it is optional. Public documentation and commit links are historical provenance, not required files or execution dependencies.
+Code fragments use conditional PyPTO/compiler API examples, not repository helper functions. Resolve them against the actual installed version and retain the task's implementation restrictions. Only the repository's standard-library comparison helper (`scripts/compare_results.py`) is referenced as an executable script; it is optional. Public documentation and commit links are historical provenance, not required files or execution dependencies.
 
 ## Route by symptom
 
