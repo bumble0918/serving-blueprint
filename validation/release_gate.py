@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from statistics import median
 import sys
 from typing import Any
 
@@ -289,6 +290,29 @@ def validate_release(
             ]
             if ratios:
                 metrics_summary[f"worst_{metric}_ratio"] = max(ratios)
+        cand_rounds = {
+            (case["id"], case["concurrency"]): case["rounds"]
+            for case in perf_raw["candidate"]["cases"]
+        }
+        perf_summary: dict[str, dict[str, dict[str, float]]] = {}
+        for case in sorted(perf["cases"], key=lambda item: (item["id"], item["concurrency"])):
+            case_id = case["id"]
+            concurrency = case["concurrency"]
+            point_metrics: dict[str, float] = {
+                f"{check['metric']}_{check['statistic']}_ms": check["candidate"]
+                for check in sorted(
+                    (item for item in case["checks"] if "metric" in item and "statistic" in item),
+                    key=lambda item: (item["metric"], item["statistic"]),
+                )
+            }
+            rounds = cand_rounds[(case_id, concurrency)]
+            raw_tps = [round_.get("output_tokens_per_s") for round_ in rounds]
+            if all(value is not None for value in raw_tps):
+                point_metrics["output_tokens_per_s"] = median(
+                    number(value, "output_tokens_per_s", positive=True) for value in raw_tps
+                )
+            perf_summary.setdefault(case_id, {})[f"c{concurrency}"] = point_metrics
+        metrics_summary["performance"] = perf_summary
     else:
         unverified_boundaries.append("performance_not_in_spec")
 

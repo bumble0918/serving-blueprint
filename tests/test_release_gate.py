@@ -456,6 +456,157 @@ class ReleaseGateTests(unittest.TestCase):
                         package_path=pkg, target_descriptor_path=desc, graduation_baseline_path=bad_file,
                     )
 
+    def test_release_gate_performance_metrics_summary_and_json_pointer(self):
+        def json_pointer(doc: dict, pointer: str):
+            assert pointer.startswith("/")
+            cur = doc
+            for token in pointer.split("/")[1:]:
+                cur = cur[token.replace("~1", "/").replace("~0", "~")]
+            return cur
+
+        def build_rounds(ttft_p50, ttft_p95, tpot_p50, tpot_p95, tps_values):
+            rounds = []
+            for idx in range(3):
+                row = {
+                    "warmup_requests": 5, "successful_requests": 20, "failed_requests": 0,
+                    "ttft": {"p50": ttft_p50[idx], "p95": ttft_p95[idx]},
+                    "tpot": {"p50": tpot_p50[idx], "p95": tpot_p95[idx]},
+                }
+                if tps_values[idx] is not None:
+                    row["output_tokens_per_s"] = tps_values[idx]
+                rounds.append(row)
+            return rounds
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ev = root / "ev"
+            ev.mkdir()
+            pkg = _make_flexible_package(root / "pkg")
+            replay_pkg = _make_flexible_package(root / "replay_pkg")
+            spec_path = root / "spec.yaml"
+            spec_data = {
+                "schema": 2,
+                "task": {"scenario": "serving-test"},
+                "target": {"type": "standalone_artifact"},
+                "deployment": {"served_model_name": "qwen3-8b", "max_model_len": 2048, "max_num_seqs": 8},
+                "features": {"required": ["http"]},
+                "workload": {
+                    "repetitions": 3, "requests_per_point": 20, "warmup_requests": 5,
+                    "performance_cases": [
+                        {"id": "short", "prompt_tokens": 128, "output_tokens": 128, "concurrency": [1, 4]},
+                        {"id": "long", "prompt_tokens": 512, "output_tokens": 128, "concurrency": [2]},
+                    ],
+                },
+                "performance": {
+                    "baseline": "vllm-ascend", "baseline_version": "0.32",
+                    "required_metrics": ["ttft", "tpot"], "latency_statistics": ["p50", "p95"],
+                    "max_slowdown": 1.25,
+                },
+                "accuracy": {"dataset_config": "ceval", "split": "test", "score_threshold_percent": 90.0},
+            }
+            spec_path.write_text(yaml.safe_dump(spec_data), encoding="utf-8")
+            sh = sha256(spec_path)
+            ident = {
+                "target_type": "standalone_artifact", "spec_sha256": sh,
+                "package_sha256": directory_digest(pkg), "pypto_revision": COMMIT_A,
+            }
+            serving_path = _write_json(ev / "serving.json", _make_serving_report(ident, replay_pkg))
+            replay_path = _make_replay(ev / "replay.json", ident, replay_pkg)
+            acc_path = _write_json(ev / "acc.json", _make_accuracy(ident, score=93.5))
+
+            wl_sha = "f" * 64
+            base = {
+                "identity": {"spec_sha256": sh}, "engine": "vllm-ascend", "engine_version": "0.32",
+                "workload_sha256": wl_sha, "profiling_enabled": False,
+                "cases": [
+                    {"id": "short", "concurrency": 1, "prompt_tokens": 128, "output_tokens": 128,
+                     "rounds": build_rounds([20, 20, 20], [40, 40, 40], [4, 4, 4], [8, 8, 8], [100, 100, 100])},
+                    {"id": "short", "concurrency": 4, "prompt_tokens": 128, "output_tokens": 128,
+                     "rounds": build_rounds([30, 30, 30], [50, 50, 50], [5, 5, 5], [10, 10, 10], [200, 200, 200])},
+                    {"id": "long", "concurrency": 2, "prompt_tokens": 512, "output_tokens": 128,
+                     "rounds": build_rounds([60, 60, 60], [100, 100, 100], [6, 6, 6], [12, 12, 12], [80, 80, 80])},
+                ],
+            }
+            # Deliberately unsorted candidate cases to assert deterministic sorted output keys
+            cand_full = {
+                "identity": ident, "engine": "pypto", "engine_version": "0.32",
+                "workload_sha256": wl_sha, "profiling_enabled": False,
+                "cases": [
+                    {"id": "short", "concurrency": 4, "prompt_tokens": 128, "output_tokens": 128,
+                     "rounds": build_rounds([34, 30, 32], [58, 52, 55], [6, 5, 5.5], [11, 10, 10.5], [260, 220, 240])},
+                    {"id": "long", "concurrency": 2, "prompt_tokens": 512, "output_tokens": 128,
+                     "rounds": build_rounds([72, 66, 69], [118, 110, 114], [7.2, 6.0, 6.6], [13.2, 12.0, 12.6], [95, 85, 90])},
+                    {"id": "short", "concurrency": 1, "prompt_tokens": 128, "output_tokens": 128,
+                     "rounds": build_rounds([24, 18, 22], [46, 40, 44], [4.2, 3.8, 4.0], [8.8, 8.0, 8.4], [130, 110, 120])},
+                ],
+            }
+            rep = validate_release(
+                spec_path, serving_path=serving_path,
+                performance_path=_write_json(ev / "perf_full.json", {"baseline": base, "candidate": cand_full}),
+                accuracy_path=acc_path, replay_path=replay_path, package_path=pkg,
+            )
+            metrics = rep["metrics"]
+            self.assertAlmostEqual(metrics["worst_ttft_ratio"], 69 / 60)
+            self.assertAlmostEqual(metrics["worst_tpot_ratio"], 6.6 / 6.0)
+            self.assertEqual(metrics["accuracy_score_percent"], 93.5)
+
+            perf_summary = metrics["performance"]
+            self.assertEqual(list(perf_summary.keys()), ["long", "short"])
+            self.assertEqual(list(perf_summary["short"].keys()), ["c1", "c4"])
+            self.assertEqual(list(perf_summary["long"].keys()), ["c2"])
+            for cid, conc_map in perf_summary.items():
+                self.assertNotIn("/", cid)
+                for ckey, m_map in conc_map.items():
+                    self.assertNotIn("/", ckey)
+                    for mkey in m_map:
+                        self.assertNotIn("/", mkey)
+
+            self.assertEqual(json_pointer(rep, "/metrics/performance/short/c1/ttft_p50_ms"), 22)
+            self.assertEqual(json_pointer(rep, "/metrics/performance/short/c1/ttft_p95_ms"), 44)
+            self.assertEqual(json_pointer(rep, "/metrics/performance/short/c1/tpot_p50_ms"), 4.0)
+            self.assertEqual(json_pointer(rep, "/metrics/performance/short/c1/tpot_p95_ms"), 8.4)
+            self.assertEqual(json_pointer(rep, "/metrics/performance/short/c1/output_tokens_per_s"), 120)
+            self.assertEqual(json_pointer(rep, "/metrics/performance/short/c4/tpot_p50_ms"), 5.5)
+            self.assertEqual(json_pointer(rep, "/metrics/performance/short/c4/output_tokens_per_s"), 240)
+            self.assertEqual(json_pointer(rep, "/metrics/performance/long/c2/ttft_p95_ms"), 114)
+            self.assertEqual(json_pointer(rep, "/metrics/performance/long/c2/output_tokens_per_s"), 90)
+
+            # Omitted key or partial None omits output_tokens_per_s when SLO doesn't require it
+            short_c4_rounds = build_rounds([34, 30, 32], [58, 52, 55], [6, 5, 5.5], [11, 10, 10.5], [260, 220, 240])
+            short_c4_rounds[1]["output_tokens_per_s"] = None
+            cand_partial = {
+                "identity": ident, "engine": "pypto", "engine_version": "0.32",
+                "workload_sha256": wl_sha, "profiling_enabled": False,
+                "cases": [
+                    {"id": "short", "concurrency": 1, "prompt_tokens": 128, "output_tokens": 128,
+                     "rounds": build_rounds([24, 18, 22], [46, 40, 44], [4.2, 3.8, 4.0], [8.8, 8.0, 8.4], [None, None, None])},
+                    {"id": "short", "concurrency": 4, "prompt_tokens": 128, "output_tokens": 128,
+                     "rounds": short_c4_rounds},
+                    {"id": "long", "concurrency": 2, "prompt_tokens": 512, "output_tokens": 128,
+                     "rounds": build_rounds([72, 66, 69], [118, 110, 114], [7.2, 6.0, 6.6], [13.2, 12.0, 12.6], [95, 85, 90])},
+                ],
+            }
+            rep_partial = validate_release(
+                spec_path, serving_path=serving_path,
+                performance_path=_write_json(ev / "perf_partial.json", {"baseline": base, "candidate": cand_partial}),
+                accuracy_path=acc_path, replay_path=replay_path, package_path=pkg,
+            )
+            self.assertNotIn("output_tokens_per_s", rep_partial["metrics"]["performance"]["short"]["c1"])
+            self.assertNotIn("output_tokens_per_s", rep_partial["metrics"]["performance"]["short"]["c4"])
+            self.assertEqual(rep_partial["metrics"]["performance"]["short"]["c1"]["ttft_p95_ms"], 44)
+            self.assertEqual(rep_partial["metrics"]["performance"]["long"]["c2"]["output_tokens_per_s"], 90)
+
+            # Malformed non-None output_tokens_per_s values must fail loudly
+            for bad_tps in (True, 0, -1, "100", float("nan")):
+                cand_bad = json.loads(json.dumps(cand_full))
+                cand_bad["cases"][2]["rounds"][0]["output_tokens_per_s"] = bad_tps
+                with self.assertRaisesRegex(ValueError, "output_tokens_per_s"):
+                    validate_release(
+                        spec_path, serving_path=serving_path,
+                        performance_path=_write_json(ev / "perf_bad_tps.json", {"baseline": base, "candidate": cand_bad}),
+                        accuracy_path=acc_path, replay_path=replay_path, package_path=pkg,
+                    )
+
     def test_negative_boundaries_record_query_and_guard(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
