@@ -120,7 +120,7 @@ byte range/hash, growth, rotation and incomplete tails. One snapshot does not
 prove closed capture; reconcile flush, final bytes and pending/loss counters.
 
 For internal timing/PMU/dependencies use the pinned official mechanism and
-[kernel profiling playbook](../../../opt-pypto-kernel/references/profiling-playbook.md).
+[profiling and trace guide](../../../../methodology/diagnostics/profiling-and-trace-guide.md).
 Inspect whether a helper executes a mutable graph twice. Use proven single-pass
 capture or isolate/restore all state and outputs; KV length alone does not
 restore convolution/recurrent state.

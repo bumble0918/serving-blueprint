@@ -14,7 +14,7 @@
 
 1. 按模型与部署拓扑自由组织服务代码与 `./run.sh` 启动入口（避免运行期在制品内写入 `__pycache__`/`.pyc`），确保依赖自包含且不含 `vllm`/`vllm-ascend`。
 2. 涉及已有 PyPTO 模型适配时，优先复用其已验证算子、权重布局与状态管理，重点补齐调度、KV/prefix cache、采样、HTTP/SSE、`/metrics` 与并发生命周期回收。
-3. 迭代期优先运行廉价快检：静态 manifest 检查（`--static-only`）、单卡短生成、受影响组件/状态回归；若涉及数值差异，按[分层精度验证](../../domains/pypto-serving-design/model-validation/layered-precision-verification.md)定位。失败假设可记录到 `python3 -m validation.negative_boundaries record` 避免重复踩坑。
+3. 迭代期优先运行廉价快检：静态 manifest 检查（`--static-only`）、单卡短生成、受影响组件/状态回归；若涉及数值差异，按[分层精度验证](../../validation/accuracy/layered-precision-verification.md)定位。失败假设可记录到 `python3 -m validation.negative_boundaries record` 避免重复踩坑。
 
 ## 3. 服务、性能与精度验证
 

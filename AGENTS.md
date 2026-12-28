@@ -9,7 +9,7 @@
 - `scenarios/serving-optimization/` — profile and optimize an existing service (`standalone_artifact` or `pypto_serving_integrated`).
 - `scenarios/README.md` — 3-scenario admission rule, `compatibility-upgrade` stack-upgrade regression usage, and mapping for historical entries.
 
-Read `TASK_INPUT` and only the target scenario's `input_spec.yaml`, `goal.md` (if present), and `workflow.md`, then load only the validator/reference files needed for the current step. Do not preload all `domains/` or `skills/`.
+Read `TASK_INPUT` and only the target scenario's `input_spec.yaml`, `goal.md` (if present), and `workflow.md`, then load only the validator/reference files needed for the current step. Do not preload `methodology/` or `skills/` by default — `methodology/` is opt-in guided reference context for targeted debugging and optimization, not a hard contract.
 
 ## Runnable Validators (Prefer Cheap Checks First)
 
@@ -31,5 +31,5 @@ See `validation/<subdir>/README.md` or `--help` for CLI flags. Prefer cheap loca
 
 ## Tools & Autonomous Loops
 
-- Use installed `hw-native-sys/pypto-skills` plugins for generic collaboration, environment setup, benchmarking, and profiling; fall back to transitional local `skills/` if unavailable. Follow each target repo's own `AGENTS.md` for repo-internal conventions.
+- Use installed `hw-native-sys/pypto-skills` plugins for generic collaboration, environment setup, benchmarking, and profiling; fall back to transitional local `skills/opt-pypto-serving/` if unavailable (until replaced by the `hw-native-sys/pypto-skills` plugin). Follow each target repo's own `AGENTS.md` for repo-internal conventions.
 - On compile, accuracy, or performance failures, record the cause and revert or try another hypothesis without waiting for human confirmation. Stop only when the task budget is exhausted or blocked by unrecoverable environment/permission limits, and report verified coverage plus remaining gaps honestly.

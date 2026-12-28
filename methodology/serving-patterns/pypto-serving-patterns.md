@@ -1,0 +1,33 @@
+# PyPTO Serving Patterns & Counterexamples
+
+> **Historical note**: Model rows below are **historical integration hints, not current `pypto-serving` source truth**. Always verify capabilities against the target checkout's compiled entry points and `AGENTS.md`.
+
+## Historical Model-Integration Patterns
+
+| Model (historical) | Reusable Pattern | Caveat / Boundary |
+| --- | --- | --- |
+| Qwen3-14B | Prefill, decode, and top-k callables share one persistent L3 `DistributedWorker`; weights & scratch reused across steps | Synchronous `run`; verify decode batch / fixed padding width and sampling shape separately |
+| GLM-5.3 | Freeze request order, lengths, and grouped page tables; late-bind real tokens before async decode submit & reclaim | Single owner per buffer slot; decode must continue confirmed prefill/decode positions |
+| DeepSeek V4 MTP | Final prefill chunk initializes cross-step resident device state; Host early-prepares ordinary decode and `K=1` | Fused async reclaim depends on `K=1` conditions; larger `K` follows its own state/reclaim protocol |
+| DeepSeek V4 DSpark | Separate prefill and decode capabilities, checkpoints, state, speculation verify, and reclaim | Reclaim hinges on `prefill_async` vs compiled `decode_full_fused`; final capture/bootstrap add edges |
+
+Track four orthogonal capabilities separately with real entry points and triggers: (1) service-level async scheduling, (2) Host early prepare, (3) L3 async submit, (4) independent result reclaim.
+
+## Serving-Side Optimization Counterexamples & Traps
+
+- **Mixed-batch tail latency**: In continuous batching, sorting runnable requests globally by arrival time and truncating to budget *before* checking remaining tokens starves late-arriving near-complete (1–2 tokens left) requests. **Filter near-complete eligible requests first**, then sort/truncate within budget — and track when Prefill resumes so Prefill is not starved.
+- **TPOT percentile decomposition**: Compute server-side TPOT only for requests with `O >= 2` output tokens as `(last_token - first_token) / (O - 1)`. Rank requests by **total TPOT** and reuse the **same request selection and interpolation weights** for each component slice; align multi-rank clocks before taking interval unions.
+- **Host wall ≫ thread CPU**: Signals **off-CPU waiting** (scheduling, lock contention, runtime sync) — confirm with direct wait evidence before changing code. Do not assign Host wait time to pure CPU or device compute.
+- **`stable-task-args` overlap**: Caching ordered argument tuples (keyed by entry, signature, fixed scalars, view addresses/layouts, resident objects, slot generation; invalidated on rebuild/resize/realloc) can dramatically cut bind-callback latency while barely moving step wall time when binding already overlaps device execution. Report hit rate, callback time, step latency, and online TPOT separately.
+- **Async closure capture bug**: Replays have mismatched slots when an async closure captures a mutable list overwritten by the next step. Freeze request IDs, order, and slot generation inside the submitted plan; hold buffers/KV leases until device + consumer drain.
+- **Incremental output publication**: Passing/copying the entire growing token history makes cumulative copy cost `O(output_len^2)`. Pass only new token IDs + committed sequence index, notify consumers once after a committed group (where compatible with the streaming contract), and preserve multi-byte UTF-8 boundaries and stop-string prefix state. Check whether a faster detokenizer alters streaming chunk boundaries.
+- **Incremental Host input prep**: Reuse shared Host buffers and update only active rows + changed page-table entries (after reservation succeeds, including COW replacements). Still initialize tail/sentinel bytes the device reads; verify short/full/out-of-order/cross-page shapes.
+- **Async vs sync A/B confound**: If speculative acceptance rate or total forward count changes under async dispatch, replay with fixed batches and state before attributing throughput to overlap.
+- **Hybrid prefix-cache design hints**:
+  - Chained block-hash + `(block_hash, tail_tokens)` secondary index supports both block-aligned sparse checkpoints and unaligned turn boundaries; appending past an unaligned shared tail page (`ref_cnt > 1`) requires device-side Copy-on-Write before mutating.
+  - For hybrid architectures (linear attention / Gated DeltaNet / Mamba + KV), check cache hit **before** copying device state D2H; evict low-priority (`priority=0`) sparse checkpoints before `priority=1` turn boundaries, and under HBM pressure prefer entries that immediately release at least one `ref_cnt == 1` page.
+  - Align token-level `prefix_cache_queries_tokens` / `prefix_cache_hits_tokens` (skipping double-counts on preemption re-admission) with OpenAI `usage.prompt_tokens_details.cached_tokens`.
+- **Output budget vs context limit**: Check `prompt_tokens + requested_output <= context_limit` using real tokenized chat-template length *before* clamping `effective_output = min(requested_output, server_output_cap)` for KV admission and scheduling — otherwise over-context requests get silently accepted when `server_output_cap` is smaller. Explicitly document and test `max_completion_tokens` vs legacy `max_tokens` precedence in the service contract (do not leave it implicit in a generic API layer).
+- **Distinct concurrency layers**: HTTP client concurrency, wait-queue capacity, `max_num_seqs`, per-DP execution batch, compiled kernel batch capacity, effective active rows, and KV admission budget are independent bounds. Raising one CLI flag does not raise compiled row limits; verify attention/GDN/conv/sampling entry shapes, per-rank comm/scratch buffers, and padding-row isolation before increasing batch caps.
+- **Tool calling & protocol compatibility**: Track reasoning/content/tool boundaries using token IDs together with incremental text (plain detokenizers drop special tokens), publish a completed call only after the outer end marker and schema validation pass, and avoid `ignore_eos` tail runaway after tool completion. Validate JSON/type errors (`422`) separately from unsupported feature values (`400`), ignore only explicitly allowed extension metadata, and document/test greedy-only behavior if accepting default sampling fields (`temperature`/`top_p`/`seed`).
+- **JSON `/metrics` & prefix-cache accounting**: Never map `prefill_tokens_computed` or `cached_tokens` to cumulative `prompt_tokens` counters (add a true received-prompt counter or isolate prefix-cache evidence). Keep `cached_tokens / prompt_tokens` separate from measured TTFT gain because snapshot restore and recurrent-state copy latency can offset skipped prefill work.

@@ -138,7 +138,7 @@ done
 
 原始 AgentX 轨迹还包含混合并发、父子 Agent 扇出/回收和 P/D 状态恢复等因素。固定命令不能复现这些关系；此阶段只用于缩小假设空间。
 
-其中“Decode 端已有前缀、Prefill 端无法恢复前缀”的状态恢复场景需要服务端 P/D 日志和真实缓存状态，固定 `profile` 命令不提供可靠模拟；发现该症状时转到 [性能测评诊断](../../../diagnostics/serving-benchmark.md)，不要把人工前缀命中结果当作替代。
+其中“Decode 端已有前缀、Prefill 端无法恢复前缀”的状态恢复场景需要服务端 P/D 日志和真实缓存状态，固定 `profile` 命令不提供可靠模拟；发现该症状时转到 [症状路由树](../../../methodology/diagnostics/symptom-routing-tree.md)，不要把人工前缀命中结果当作替代。
 
 ## 晋级规则
 

@@ -30,4 +30,4 @@ CANN、PyPTO 或运行时栈升级回归高频出现，但完全复用原模型�
 | `compatibility-upgrade`（栈升级回归） | 上方「标准栈升级回归用法」 | 复用原模型冻结 `input_spec.yaml` + 新 `pypto_env_script` 重跑 `release_gate` |
 | `existing-deployment` / `delivery-regression` | 对应目标场景 + `python3 -m validation.release_gate` | 属于任务终审校验动作，非独立任务类型 |
 | `reference-comparison` | [serving-optimization](serving-optimization/workflow.md) + `compare_performance.py` | 属于性能/精度对比原语 |
-| `runtime-diagnosis` | [diagnostics/](../diagnostics/README.md) | 属于排障路由，非交付契约 |
+| `runtime-diagnosis` | [methodology/diagnostics/](../methodology/diagnostics/symptom-routing-tree.md) | 属于排障路由（可选引导参考），非交付契约 |

@@ -18,7 +18,7 @@ unions cannot be added into a global time budget.
 | Long mixed steps delay decode | Request makeup, long-P work, MTP width and output completion | Stage-aware kernels and scheduler tradeoffs under the same request contract |
 | Gap before bind/submit | Future waits, locks, preparation, validation and snapshots | Host pipeline and critical preparation |
 | Gap after submit before execution | Admission, predecessors, resource/dependency state or errors | Runtime/queue diagnosis, not blind in-flight increases |
-| Persistent reset preparation/copy | Window size, overwrite coverage, signal retirement and failures | [Serving profiling diagnosis](../../../../diagnostics/pypto-serving-profiling.md) with clean A/B |
+| Persistent reset preparation/copy | Window size, overwrite coverage, signal retirement and failures | [Profiling guide](../../../../methodology/diagnostics/profiling-and-trace-guide.md) with clean A/B |
 | Device work or internal gaps | Task graph, compute/memory, handshakes, TP and useful rows | Operator decomposition, granularity, layout, fusion and pipeline |
 | Late output after completion | D2H, full logits, CPU sampling, detokenization, SSE and retirement | Compact outputs, sampling and noncritical cleanup with ownership proof |
 | Prefix enabled but slow | Real reused length, snapshot transfers, COW and hit rate | State maintenance and reuse boundaries |
@@ -33,9 +33,12 @@ Use a bounded diagnostic that retains the problem; formal A/B still uses frozen
 requests. Deliberately staggered arrivals may test fairness or mixed behavior,
 but are separately labeled functional diagnosis, not an added benchmark case.
 
-If a task provides Serving Blueprint, consult its pinned `diagnostics/decode-idle.md`
-and `workflows/chains/{decode-pipeline,state-churn}.md` for applicable host
-mechanisms. For device detail use [opt-pypto-kernel](../../../opt-pypto-kernel/SKILL.md),
+If a task provides Serving Blueprint, consult
+[symptom-routing-tree.md](../../../../methodology/diagnostics/symptom-routing-tree.md)
+and the optimization patterns
+[decode-pipeline.md](../../../../scenarios/serving-optimization/patterns/decode-pipeline.md)
+and [state-churn.md](../../../../scenarios/serving-optimization/patterns/state-churn.md)
+for applicable host mechanisms. For device detail use [guided kernel methodology](../../../../methodology/SKILL.md),
 especially its profiling and resource-lifetime procedures. Those local tools do
 not replace cross-layer attribution.
 
@@ -45,8 +48,7 @@ structural, batch-layout, chunk or state changes. Capture repair is not model
 optimization and does not lower performance acceptance.
 
 For heap allocation/retirement failure, use the kernel collection's
-[scratch lifetime](../../../opt-pypto-kernel/018-scratch-lifetime/SKILL.md) and
-[runtime capacity](../../../opt-pypto-kernel/019-runtime-capacity/SKILL.md).
+[scratch lifetime and runtime capacity](../../../../methodology/kernel-playbook/06-dependencies-capacity-and-comm.md).
 Join first errors, scope stats, actual B/R and generated code across all ranks.
 Partial stats do not prove a complete trace, a permanent deadlock or a real peak.
 This diagnosis can precede quality admission; after repair, revalidate affected
