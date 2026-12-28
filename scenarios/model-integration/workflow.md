@@ -22,7 +22,7 @@
 ## 2. 接入与快速自检
 
 1. 在目标仓按其自身架构约定完成模型注册、权重装配、KV/状态生命周期与服务入口接入，并先跑通目标仓自身单测。
-2. 迭代期优先运行廉价快检：静态 manifest 校验（`--static-only`）、单卡/最小拓扑短生成与受影响状态回归；精度偏差按[分层精度验证](../../domains/pypto-serving-design/model-validation/layered-precision-verification.md)定位。
+2. 迭代期优先运行廉价快检：静态 manifest 校验（`--static-only`）、单卡/最小拓扑短生成与受影响状态回归；精度偏差按[分层精度验证](../../validation/accuracy/layered-precision-verification.md)定位。
 3. 失败假设可记录到 `python3 -m validation.negative_boundaries record` 跨会话复用。
 
 ## 3. 服务、性能与精度验证
@@ -86,4 +86,4 @@ python3 -m validation.release_gate \
      --accuracy "$EVIDENCE_DIR/accuracy.json" \
      --output "$EVIDENCE_DIR/release-gate.json"
    ```
-   `graduation_compare` 模式下允许省略 `--replay`，此时终审报告会在 `unverified_boundaries` 中记录 `isolated_replay_not_provided`；需要完整隔离重放验证时必须追加 `--replay`。若任一性能点或精度项超出门槛，保留失败证据并转入[Serving 优化工作流](../serving-optimization/workflow.md)或按[分层精度验证](../../domains/pypto-serving-design/model-validation/layered-precision-verification.md)排查退化原因，修复后重跑受影响验收。
+   `graduation_compare` 模式下允许省略 `--replay`，此时终审报告会在 `unverified_boundaries` 中记录 `isolated_replay_not_provided`；需要完整隔离重放验证时必须追加 `--replay`。若任一性能点或精度项超出门槛，保留失败证据并转入[Serving 优化工作流](../serving-optimization/workflow.md)或按[分层精度验证](../../validation/accuracy/layered-precision-verification.md)排查退化原因，修复后重跑受影响验收。

@@ -41,7 +41,7 @@ Keep `scope_stats` collection strictly separate from clean performance runs.
      mutating stateful paths twice — treat the capture strictly as diagnostic.
    - **Fallback (`enable_chip_swimlane=0` or older `pypto` such as `98752784`):**
      copy `dfx_outputs/rank*/d*` after each `worker.submit(...).result()` step
-     (see `profiling-playbook.md`).
+     (see [profiling-and-trace-guide.md](../../../methodology/diagnostics/profiling-and-trace-guide.md)).
 5. **Closed-session cleanup between runs:** Starting a new `DistributedWorker`
    profiling session deletes prior sessions marked with `.pypto-swimlane-closed`
    under the same output root. Move or archive previous `session-*` directories

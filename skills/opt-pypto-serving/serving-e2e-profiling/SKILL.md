@@ -9,12 +9,11 @@ Locate latency across requests, scheduling, runtime and actual model execution.
 Keep diagnostic collection separate from the clean formal benchmark. A host
 wrapper includes device waits; its duration is not pure device computation.
 
-Before capturing a new service, read the serving profile contracts in
-domains/pypto-serving-design/profile/README.md,
-instrumentation-contract.md, lifecycle.md, correlation-and-identity.md,
-host-trace-merge.md, and quality-and-overhead.md. Those documents define the
-serving-side event names, identity propagation, bounded session lifecycle,
-Host-only merge scope, and evidence quality. This skill supplies the concrete
+Before capturing a new service, read the profiling and checklist guides in
+[profiling-and-trace-guide.md](../../../methodology/diagnostics/profiling-and-trace-guide.md)
+and [validation-and-profile-checklist.md](../../../methodology/serving-patterns/validation-and-profile-checklist.md). Those documents define the
+serving-side event scope, identity propagation, Host-only merge invariants,
+and evidence quality. This skill supplies the concrete
 capture procedure and adapters. The pypto-serving
 profile-serving-simpler-swimlane skill supplies runtime-specific launcher,
 HTTP control, Simpler converter and merger wiring.
@@ -91,7 +90,7 @@ Note that `session-*` and `handle.capture_directory` are only created when
 `enable_chip_swimlane >= 1`. On older `pypto` stacks (e.g., `98752784`) or when
 capturing other DFX such as `enable_scope_stats=True` with
 `enable_chip_swimlane=0`, each submission still clears `dfx_outputs/rank*/d*`
-and you must copy `dfx_outputs` after each dispatch (see `profiling-playbook.md`).
+and you must copy `dfx_outputs` after each dispatch (see [profiling-and-trace-guide.md](../../../methodology/diagnostics/profiling-and-trace-guide.md)).
 Verify support before allocating devices:
 
 ```bash
@@ -133,7 +132,7 @@ monotonic timestamps. Do not substitute `--trace-out`: that mode creates
 synthetic per-invocation lanes and is not the serving host view.
 
 The serving-side host profile is mandatory for this procedure. The service must
-implement the [explicit profiling feature](../../../diagnostics/pypto-serving-profiling.md)
+implement the [explicit profiling guide](../../../methodology/diagnostics/profiling-and-trace-guide.md)
 following the `pypto-serving` reference implementation, and expose its launcher/profile controls. Enable it with an explicit output
 path and start the capture only after model initialization and warmup:
 
@@ -254,7 +253,7 @@ model-specific invocation numbers.
 Use [bottleneck analysis](references/bottleneck-analysis.md) to distinguish
 queueing, repeated prefill calls, model work, output transfers, sampling and
 retirement. Do not add nested spans or category unions into end-to-end time.
-For device mechanisms use [opt-pypto-kernel](../../opt-pypto-kernel/SKILL.md).
+For device mechanisms use [guided kernel methodology](../../../methodology/SKILL.md).
 
 ## Deliver the scoped evidence
 

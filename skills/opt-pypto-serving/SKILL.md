@@ -23,8 +23,8 @@ device allocation, benchmark matrix or optimization stopping condition.
 | Evaluate a model endpoint with AISBench and inspect accuracy failures | [ais-bench-eval](ais-bench-eval/SKILL.md) |
 
 For service architecture, state ownership, batching, caching and delivery, use
-[serving-system-design](../../domains/serving-system-design/README.md). For an evidenced
-operator bottleneck, use [opt-pypto-kernel](../opt-pypto-kernel/SKILL.md).
+[serving invariants and checklist](../../methodology/serving-patterns/validation-and-profile-checklist.md). For an evidenced
+operator bottleneck, use [guided kernel methodology](../../methodology/SKILL.md).
 
 Read the procedure needed for the current stage. Reuse valid installation,
 measurement and correctness evidence when its dependencies and coverage still
@@ -35,8 +35,9 @@ Keep clean performance measurements separate from diagnostic profiling.
 Compilation, a healthy HTTP endpoint, short generation, a partial dataset and
 a complete accuracy result establish different facts. Preserve source/build,
 checkpoint, environment, request and timing identities with the actual results.
-Record model-specific settings and measured outcomes in the task evidence or
-[Blueprint feedback](../../feedback/README.md).
+Record model-specific settings and measured outcomes in the task evidence;
+record failed optimization hypotheses in the negative-boundary ledger
+(`python3 -m validation.negative_boundaries record`).
 
 Use only authorized resources and the environment's real job-launch rules.
 Keep weights, environments, caches and raw evidence outside restricted delivery

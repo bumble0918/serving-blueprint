@@ -53,9 +53,6 @@ export TASK_INPUT="$PWD/../task-input.yaml"
 - `contracts/`：跨目标共享 Serving 黑盒验证契约（`serving_contract.yaml`）。
 - `validation/`：Serving 行为、精度、性能、Profile、预检、目标适配、统一终审门禁、旧版 12 文件交付验证与 `negative_boundaries.jsonl` 读写工具。
 - `scripts/`：全仓唯一共享 Python 工具库（证据检查、结果比较与 trace 工具）。
-- `diagnostics/`：症状到瓶颈的排查路径与诊断文档。
-- `domains/`：通用 Serving、PyPTO 设计与模型结构优化参考卡。
-- `implementations/`：PyPTO、Ascend 与 Simpler 的技术实现参考。
-- `skills/`：过渡期本地 Skill（优先使用 `hw-native-sys/pypto-skills` 插件）。
-- `feedback/`、`experiments/`：尝试记录模板与历史案例。
+- `methodology/`：按需加载的可选引导参考（Ascend/PyPTO/Simpler 硬件不变量、Profiling 与症状路由、Kernel 调优手册、Serving 模式与清单；非硬契约、非默认预加载）。入口见 [methodology/SKILL.md](methodology/SKILL.md)。
+- `skills/opt-pypto-serving/`：过渡期本地 Skill（待 `hw-native-sys/pypto-skills` 插件替代后移除）。
 - `tests/`：CI 必跑的 `unittest` 套件（验证器、Spec 与仓库卫生检查）。

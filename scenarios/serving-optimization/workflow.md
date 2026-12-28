@@ -12,9 +12,9 @@
 
 ## 2. 有界 Profiling 与假设驱动迭代
 
-1. 读取相关诊断入口（[PyPTO Serving profiling](../../diagnostics/pypto-serving-profiling.md)、[端到端 trace](../../diagnostics/e2e-trace.md)），优先使用已安装的 `hw-native-sys/pypto-skills` 采集/评测工具，在固定 warmup 后采集有界窗口 trace，将延迟拆解到请求、调度、Host、通信、device 与算子层。
-2. 结合瓶颈选择对应机制（Host/Serving 侧参考[服务侧优化参考](../../skills/opt-pypto-serving/references/serving-side-optimization.md)，算子热点转入[PyPTO Kernel 优化](../../skills/opt-pypto-kernel/SKILL.md)），在隔离工作区做单机制改动；局部 kernel 收益必须回到完整 serving 合同复测。
-3. 每次改动后运行受影响的功能、状态与精度回归（涉及模型/权重/算子时参考[分层精度验证](../../domains/pypto-serving-design/model-validation/layered-precision-verification.md)）。
+1. 读取相关诊断入口（[Profiling 与 Trace 指南](../../methodology/diagnostics/profiling-and-trace-guide.md)、[症状路由树](../../methodology/diagnostics/symptom-routing-tree.md)），优先使用已安装的 `hw-native-sys/pypto-skills` 采集/评测工具，在固定 warmup 后采集有界窗口 trace，将延迟拆解到请求、调度、Host、通信、device 与算子层。
+2. 结合瓶颈按需查阅对应参考（Host/Serving 侧参考[服务侧模式与反例](../../methodology/serving-patterns/pypto-serving-patterns.md)，算子热点转入[Kernel 瓶颈与测量](../../methodology/kernel-playbook/01-bottleneck-and-measurement.md)），在隔离工作区做单机制改动；局部 kernel 收益必须回到完整 serving 合同复测。
+3. 每次改动后运行受影响的功能、状态与精度回归（涉及模型/权重/算子时参考[分层精度验证](../../validation/accuracy/layered-precision-verification.md)）。
 4. 对失败、回退或触发限制的假设，记录至失败边界账本（`entry.json` 需含 `context`、`hypothesis`、`failure_class`、`root_cause_signature`、`reversible_condition` 字段）：
    ```bash
    python3 -m validation.negative_boundaries record \

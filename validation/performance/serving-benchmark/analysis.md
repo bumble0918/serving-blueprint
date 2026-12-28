@@ -73,12 +73,12 @@ tags: ["benchmark", "analysis", "metrics", "profiling"]
 
 | 症状 | 先验证 | 可能下一入口 |
 | --- | --- | --- |
-| TTFT 高、首个计划授权前占比高 | 准入、排队、Prefill budget、P/D 传输和缓存命中 | [性能诊断](../../../diagnostics/serving-benchmark.md)、`prefill-budget`、`cost-admission` |
-| 在途请求多但 Decode commit/有效 B 低 | ready 供给、状态维护、Host 准备、结果发布和调度 | `diag-decode-idle`、`host-device-overlap` |
-| 短输出 ITL 高、最后流间隔异常 | 结束、回收、采样和客户端发布边界 | `diag-decode-idle`、流式输出卡 |
-| 理论 prefix hit 高、服务实际命中低 | cache bust、块边界、P/D 状态和容量淘汰 | `prefix-state-budget`、`paged-kv` |
-| 多 rank 时间或失败不一致 | rank trace、通信、拓扑和错误传播 | `parallel-topology`、`comm-overlap` |
-| 成功率随并发下降 | 容量、限流、超时、错误和取消分母 | `capacity`、`cost-admission` |
+| TTFT 高、首个计划授权前占比高 | 准入、排队、Prefill budget、P/D 传输和缓存命中 | [症状路由树](../../../methodology/diagnostics/symptom-routing-tree.md)、准入排队与 Prefill 分块检查 |
+| 在途请求多但 Decode commit/有效 B 低 | ready 供给、状态维护、Host 准备、结果发布和调度 | [症状路由树](../../../methodology/diagnostics/symptom-routing-tree.md)、[异步下发不变量](../../../methodology/hardware-invariants/pypto-simpler-runtime.md) |
+| 短输出 ITL 高、最后流间隔异常 | 结束、回收、采样和客户端发布边界 | [症状路由树](../../../methodology/diagnostics/symptom-routing-tree.md)、[增量输出与尾延迟模式](../../../methodology/serving-patterns/pypto-serving-patterns.md) |
+| 理论 prefix hit 高、服务实际命中低 | cache bust、块边界、P/D 状态和容量淘汰 | [症状路由树](../../../methodology/diagnostics/symptom-routing-tree.md)、前缀语义与 KV 淘汰检查 |
+| 多 rank 时间或失败不一致 | rank trace、通信、拓扑和错误传播 | [通信与容量手册](../../../methodology/kernel-playbook/06-dependencies-capacity-and-comm.md) |
+| 成功率随并发下降 | 容量、限流、超时、错误和取消分母 | [症状路由树](../../../methodology/diagnostics/symptom-routing-tree.md)、准入上限与内存分解检查 |
 
 优化卡只在症状证据和前置条件满足后加载。每个候选都记录预期改变的事件、反例、正确性风险和回滚条件。
 

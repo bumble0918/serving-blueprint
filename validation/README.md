@@ -18,7 +18,7 @@ spec 和外部资源预检
 → 独立部署
 ```
 
-模型精度验收还需要按 PyPTO 模型分层精度方法完成组件数值、整网执行和完整数据集三层检查。分层方法位于 [PyPTO 模型精度验证](../domains/pypto-serving-design/model-validation/README.md)，结果执行入口位于 `accuracy/`。
+模型精度验收还需要按 PyPTO 模型分层精度方法完成组件数值、整网执行和完整数据集三层检查。分层方法位于 [分层精度验证方法](accuracy/layered-precision-verification.md)，结果执行入口位于 `accuracy/`。
 
 诊断插桩不能用于正式性能成绩。所有正式结论绑定同一最终制品和输入合同。
 
