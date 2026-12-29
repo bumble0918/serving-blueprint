@@ -22,6 +22,13 @@
 - sampler 和输出处理的临时空间
 - 并行执行需要的通信或同步资源
 
+生成长度还要保留两个不同的预算字段：
+
+- `requested_output_tokens`：客户端在字段校验和 chat 格式化后声明的上限，只用于上下文边界检查。
+- `effective_output_tokens`：通过上下文检查后应用服务 cap 的结果，用于 KV admission、batch 计划和请求状态推进。
+
+调度器不得只接收裁剪后的值。正确顺序是先检查 `prompt_tokens + requested_output_tokens` 是否超过 context，再计算 `min(requested_output_tokens, server_output_cap)` 并使用结果做 admission。
+
 一个简单的计划合同如下。
 
 ```python
@@ -35,6 +42,8 @@ class SchedulePlan:
 ```
 
 计划生成后，资源预留必须成功。预留失败时应该重新构造计划，而不是把不完整的计划交给 runner。
+
+HTTP client concurrency、等待队列容量、活动请求上限、单个 DP 副本的实际执行 batch 和编译入口的最大 batch 行数属于不同约束。调度器提升活动请求上限时，需要同时检查模型入口、状态槽、KV admission、通信 buffer、runtime capacity 和有效行映射。客户端 concurrency 超过其中任一上限时，新增请求可能排队或被拒绝，不能据此推断设备支持对应活动 batch。
 
 ## 队列状态
 

@@ -13,6 +13,7 @@ from validation.accuracy.run_accuracy import check_accuracy
 from scripts.evidence import PRODUCTION_FILES, check_identity, load_spec, package_digest, read_json, sha256, verified_artifacts
 from validation.performance.compare_performance import compare
 from validation.serving.behavior_evidence import check_behavior
+from validation.serving.common import required_serving_probes
 
 
 def check_package(root, name):
@@ -62,14 +63,7 @@ def validate(args):
     if serving["status"] != "passed" or metadata["scope"] != "runtime" or set(metadata["required_features"]) != required:
         raise ValueError("A passing runtime serving report for the complete required feature set is needed")
     observed = {check["id"]: check["status"] for check in serving["checks"]}
-    base_probes = {"manifest.command", "manifest.features", "cli.required_flags", "runtime.start", "runtime.shutdown"}
-    for feature, probes in (
-        ("http", {"http.health", "http.models", "http.chat_completion"}),
-        ("sse", {"http.sse"}),
-        ("ttft-tpot-observability", {"metrics.endpoint", "metrics.families", "metrics.deltas"}),
-    ):
-        if feature in required:
-            base_probes.update(probes)
+    base_probes = required_serving_probes(required, metadata.get("metrics_format", "prometheus"))
     if any(observed.get(check) != "passed" for check in base_probes):
         raise ValueError("Serving report lacks required successful probes")
 
@@ -92,7 +86,9 @@ def validate(args):
     behavior_path = None
     if metadata.get("behavior_evidence"):
         behavior_path, = verified_artifacts([metadata["behavior_evidence"]], paths["serving"], outside=package)
-    if any(check["status"] != "passed" for check in check_behavior(required, behavior_path, identity, root)):
+    contract = load_spec(Path(__file__).resolve().parents[1] / "serving/contract.yaml")
+    if any(check["status"] != "passed"
+           for check in check_behavior(required, behavior_path, identity, root, contract)):
         raise ValueError("Missing passing evidence for required serving behavior")
 
     performance = read_json(paths["performance"])

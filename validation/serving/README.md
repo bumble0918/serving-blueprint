@@ -42,6 +42,18 @@ service:
     models: /v1/models
     chat_completions: /v1/chat/completions
     metrics: /metrics
+  metrics_format: prometheus
+  # For JSON metrics, set metrics_format: json and map semantic names to dot paths.
+  # metrics_paths:
+  #   prompt_tokens: counters.prompt_tokens
+  #   generation_tokens: request_counters.output_tokens
+  #   ttft: timing_ms.ttft_ms.p95
+  #   tpot: timing_ms.tpot_ms.p95
+  # metrics_types:
+  #   prompt_tokens: counter
+  #   generation_tokens: counter
+  #   ttft: gauge
+  #   tpot: gauge
 features:
   supported: [http, sse]
 ~~~
@@ -66,7 +78,11 @@ service.command 是可执行的 argv 列表。./ 路径相对于生成服务目�
 
 - 验证器启动服务，核对 health 和 models，验证普通 chat completion 的文本、结束原因和 usage，以及 SSE 的内容事件、结束原因与终止帧。
 - metrics 检查命名的指标族和探测前后的 prompt token、生成 token、TTFT、TPOT 变化。
-- 其余必需特性逐项提交真机用例，包含 `chat-template`、增量 detokenize、分页 KV、chunked prefill、并行执行、异步调度、prefix cache 和启用的投机。运行事件可借助 `--profile-trace` 检索，报告标记为 `observed`。最终行为判定来自目标设备上的用例和原始证据。[生成场景中的行为验证](../../scenarios/model-generation/workflow.md)
+- `metrics_format` 需要和实际响应格式一致。Prometheus 文本格式使用 contract 中的指标族检查。JSON metrics 服务通过 manifest 的 `metrics_paths` 和 `metrics_types` 声明语义字段路径及类型。`prompt_tokens`、`generation_tokens` 必须是累计 counter，`ttft`、`tpot` 使用 gauge。路径、单位、累计边界和空值语义需要写入服务合同。
+- 如果 JSON `/metrics` 没有累计接收 prompt token 计数器，不得把实际计算量或缓存跳过量映射为 `prompt_tokens`。应补充服务端累计 prompt counter，或将 Prefix Cache 行为证据作为独立验收项。
+- 其余必需特性逐项提交真机用例，包含 `chat-template`、增量 detokenize、分页 KV、chunked prefill、并行执行、异步调度、prefix cache、Prefix Cache 命中率、Tool Calling 和启用的投机。运行事件可借助 `--profile-trace` 检索，报告标记为 `observed`。最终行为判定来自目标设备上的用例和原始证据。[生成场景中的行为验证](../../scenarios/model-generation/workflow.md)
+
+Tool Calling 的行为证据至少包含普通响应、SSE 参数增量、assistant 工具调用到 `role=tool` 结果的续接、非法参数、截断调用和取消。Chat 输出预算作为独立特性验证 `chat_output_budget_context`，确认请求预算先做 context 检查、再裁剪到服务 cap。需要模型特定兼容策略时，应在模型特定实验中声明并验证对应字段规范化、历史处理和计数器。`prefix-caching` 用于证明缓存启用后的请求正确性、命中和状态隔离；`prefix-cache-metrics` 额外用于证明 `cached_tokens`、命中率和实际 Prefill 工作量的指标口径，不能用单次热请求替代。协议适配证据需要记录客户端版本、请求 JSON、认证头、返回字段和终止事件。
 
 `--behavior-evidence` 接受包外 JSON。`features` 的键使用 spec 中的特性名，每项写入实际判定、用例 ID 和原始证据路径及摘要。证据路径相对于该 JSON。制品身份与当前验收包一致。[制品身份](../delivery/README.md)
 
@@ -77,6 +93,22 @@ service.command 是可执行的 argv 列表。./ 路径相对于生成服务目�
     "chunked-prefill": {
       "status": "passed", "case_id": "long-prompt-across-chunks",
       "artifacts": [{"path": "chunked-prefill.json", "sha256": "<hash>"}]
+    },
+    "tool-calling": {
+      "status": "passed", "case_id": "qwen-tool-roundtrip",
+      "cases": {
+        "non_stream_tool_call": "passed",
+        "stream_tool_call": "passed",
+        "tool_result_continuation": "passed",
+        "multi_round_tool_call": "passed",
+        "multiple_tool_calls": "passed",
+        "truncated_tool_call": "passed",
+        "invalid_tool_output": "passed",
+        "tool_execution_timeout": "passed",
+        "cancellation_recovery": "passed",
+        "post_tool_plain_request": "passed"
+      },
+      "artifacts": [{"path": "tool-calling.json", "sha256": "<hash>"}]
     }
   }
 }

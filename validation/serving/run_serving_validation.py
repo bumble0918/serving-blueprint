@@ -18,14 +18,19 @@ from .cli_checks import (
     check_help,
     check_manifest,
 )
-from .common import feature_set, load_yaml, result
+from .common import feature_set, load_yaml, required_serving_probes, result
 from .http_checks import (
     check_basic_endpoints,
     check_chat,
     check_repeated_prefix,
     request,
 )
-from .metrics_checks import check_metric_deltas, check_metric_families
+from .metrics_checks import (
+    check_json_metric_deltas,
+    check_json_metric_paths,
+    check_metric_deltas,
+    check_metric_families,
+)
 from .profile_checks import check_features
 from .service_process import ServiceProcess
 
@@ -120,6 +125,7 @@ def _run(args: argparse.Namespace) -> int:
         return _write_report(output_path, checks, metadata)
 
     service = manifest["service"]
+    metadata["metrics_format"] = service.get("metrics_format", "prometheus")
     deployment = spec.get("deployment") or {}
     command = _resolve_command(service["command"], service_root)
     try:
@@ -150,6 +156,9 @@ def _run(args: argparse.Namespace) -> int:
     host = service.get("host") or (spec.get("deployment") or {}).get("host") or "127.0.0.1"
     port = service.get("port") or (spec.get("deployment") or {}).get("port") or 8000
     endpoints = service.get("endpoints") or {}
+    metrics_format = service.get("metrics_format", "prometheus")
+    metrics_paths = service.get("metrics_paths") or {}
+    metrics_types = service.get("metrics_types") or {}
     model_name = (
         service.get("model_name")
         or (spec.get("deployment") or {}).get("served_model_name")
@@ -169,6 +178,7 @@ def _run(args: argparse.Namespace) -> int:
     startup_timeout = float(service.get("startup_timeout_seconds", 120))
     shutdown_timeout = float(service.get("shutdown_timeout_seconds", 30))
     metrics_before = ""
+    ready = False
 
     try:
         process.start()
@@ -211,8 +221,14 @@ def _run(args: argparse.Namespace) -> int:
             after_response = request(base_url, metrics_path)
             metrics_after = after_response.body.decode("utf-8", errors="replace")
             if after_response.status == 200:
-                checks.append(check_metric_families(metrics_after, contract))
-                checks.append(check_metric_deltas(metrics_before, metrics_after, contract))
+                if metrics_format == "json":
+                    checks.append(check_json_metric_paths(metrics_after, metrics_paths))
+                    checks.append(check_json_metric_deltas(
+                        metrics_before, metrics_after, metrics_paths, metrics_types,
+                    ))
+                else:
+                    checks.append(check_metric_families(metrics_after, contract))
+                    checks.append(check_metric_deltas(metrics_before, metrics_after, contract))
             else:
                 checks.append(result(
                     "metrics.after",
@@ -237,6 +253,20 @@ def _run(args: argparse.Namespace) -> int:
             error="service did not exit cleanly or its port remains reachable" if not clean else None,
         ))
 
+    if ready:
+        expected_probes = required_serving_probes(required, metrics_format)
+        observed_probes = {check["id"] for check in checks}
+        missing_probes = sorted(expected_probes - observed_probes)
+        if missing_probes:
+            checks.append(result(
+                "validation.probes",
+                "service-manifest",
+                "failed",
+                expected={"probes": sorted(expected_probes)},
+                observed={"missing": missing_probes},
+                error=f"runtime validation did not produce required probes: {missing_probes}",
+            ))
+
     profile_value = args.profile_trace
     if not profile_value:
         evidence = manifest.get("evidence") or {}
@@ -246,7 +276,7 @@ def _run(args: argparse.Namespace) -> int:
     checks.extend(check_features(profile_path, required, contract) if profile_path else [])
     try:
         behavior_path = Path(args.behavior_evidence).resolve() if args.behavior_evidence else None
-        checks.extend(check_behavior(required, behavior_path, identity, service_root))
+        checks.extend(check_behavior(required, behavior_path, identity, service_root, contract))
         if behavior_path is not None:
             metadata["behavior_evidence"] = {"path": str(behavior_path), "sha256": sha256(behavior_path)}
         if sha256(spec_path) != identity["spec_sha256"]:
