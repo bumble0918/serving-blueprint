@@ -2,7 +2,7 @@
 
 根据 `TASK_INPUT`（由本目录 [input_spec.yaml](input_spec.yaml) 复制并填写的包外输入），以 `existing_service` 指定的已有 PyPTO 服务为只读基线，通过端到端 profiling 与隔离候选优化改善 TTFT、TPOT、ITL、吞吐、goodput、容量、稳定性或资源成本，完成功能回归、性能达标、完整数据集准确率与独立交付验收。
 
-开始前读取仓库根目录的 `AGENTS.md`、`workflow.md`，以及本场景的 `input_spec.yaml`、`goal.md` 和 [workflow.md](workflow.md)，再按症状和当前阶段读取所需的 diagnostics、domains、implementations、skills 和 validation 资料。
+开始前读取仓库根目录的 `AGENTS.md` 与 `scenarios/README.md`，以及本场景的 `input_spec.yaml`、`goal.md` 和 [workflow.md](workflow.md)，再按症状和当前阶段读取所需的 diagnostics、domains、implementations、skills 和 validation 资料。
 
 先复现并审计 `existing_service` 源码、版本和启动 argv，冻结通过正确性检查的服务 baseline。输入、参考源码、比较器、Blueprint 和只读参考不属于候选编辑面；不把权重、编译缓存、日志或报告写入交付包。
 

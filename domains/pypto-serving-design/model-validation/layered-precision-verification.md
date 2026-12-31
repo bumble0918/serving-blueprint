@@ -79,6 +79,8 @@
 
 ## 4. L3 完整数据集质量
 
+正式 serving 数据集验收推荐 [AISBench](https://github.com/AISBench/benchmark)；开发阶段的固定小子集或自定义数据集回归可使用 [EvalScope](https://github.com/modelscope/evalscope)。优先复用模型或数据集官方评测程序。工具是可替换的执行器，不是本方法的硬依赖；记录工具版本、配置和运行参数，保持数据集、模板、sampling、评分器和目标协议一致。不同工具的模板、后处理和指标实现可能不同，分数不能直接横向比较。
+
 ### 固定可比性合同
 
 运行数据集评测前冻结模型、源码和权重、config、tokenizer、数据集名称、版本、split、样本 ID、过滤规则、分母、prompt 和 chat template、system prompt、few-shot、thinking 或 reasoning 开关、sampling、seed、max output、上下文上限、EOS 和 stop 规则、指标、聚合方式、评分器版本和阈值。

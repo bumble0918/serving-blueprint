@@ -12,6 +12,13 @@
 | 每步按容量清零、打包或重建页表 | [按有效范围准备 Host 输入](serving/incremental-host-preparation.md) |
 | 设备结果已完成，逐 token 发布仍耗时 | [增量输出发布](serving/incremental-output.md) |
 | TPOT 或 TTFT 差距无法定位到具体阶段 | [请求级 Host 与 Device 归因](serving/request-latency-attribution.md) |
+| SDK 默认字段、协议路径或工具调用兼容性异常 | [OpenAI 兼容边界和协议适配](serving/openai-compatibility-boundary.md) |
+| 单次工具调用已通过但 Agent 多轮续接未验证 | [Tool Calling Agent 闭环](serving/tool-calling-agent-loop.md) |
+| Prefix Cache 命中率和 TTFT 收益无法对应 | [Prefix Cache 命中率和实际收益](serving/prefix-cache-hit-rate-and-cost.md) |
+| TP4 并发提升后出现排队、容量或算子错误 | [TP4 并发、编译 batch 和容量边界](serving/tp4-concurrency-and-capacity.md) |
+| Qwen3.8-27B TP4 启动和环境复现问题 | [Qwen3.8-27B TP4 部署环境复现](serving/qwen38-tp4-deployment.md) |
+| Chat 请求输出预算、上下文拒绝和服务 cap 行为不一致 | [Chat 输出预算与上下文边界](serving/chat-output-budget-and-context.md) |
+| Qwen3.8 TP4 thinking 和工具历史兼容策略 | [Qwen3.8 API 兼容边界](serving/qwen38-api-compatibility.md) |
 
 ## Kernel
 
@@ -25,4 +32,4 @@
 
 ## 实验记录
 
-案例正文保留触发条件、对照和验证方法、代表性观察与适用边界。复测时从当前任务取得负载、软件版本和制品身份，并将逐请求结果、原始计时、配置与采用决定写入对应反馈。一个候选可以分别得到局部、整图和在线结论。 [Serving 优化工作流](../scenarios/serving-optimization/workflow.md) · [反馈记录](../feedback/README.md) · [内容维护约定](../docs/content-conventions.md)
+案例正文保留触发条件、对照和验证方法、代表性观察与适用边界。复测时从当前任务取得负载、软件版本和制品身份，并将逐请求结果、原始计时、配置与采用决定写入对应反馈。一个候选可以分别得到局部、整图和在线结论。 [Serving 优化工作流](../scenarios/serving-optimization/workflow.md) · [反馈记录](../feedback/README.md) · [架构与维护说明](../docs/architecture.md)

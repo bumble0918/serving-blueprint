@@ -22,13 +22,13 @@ tags: ["chain", "state", "batch-churn"]
 | 阶段 | 入口 | 必要产物 |
 | --- | --- | --- |
 | 场景 | 大状态 churn | 状态清单、字节、请求 trace、长度/取消分布 |
-| 基线 | [冻结规程](../../../workflow.md) | 当前设备重排实现与真实模型 ABI，而非更老 CPU 路径 |
+| 基线 | [冻结规程](../../../AGENTS.md) | 当前设备重排实现与真实模型 ABI，而非更老 CPU 路径 |
 | 诊断 | [维护归因](../../../diagnostics/state-maintenance.md) | 拷贝/清零/等待分解，是否仅为 row 紧凑而搬运 |
 | 选择 | [ModelRunner 的状态映射](../../../domains/pypto-serving-design/model-integration/model-runner.md) | 估算减少的状态搬运和间接寻址成本 |
 | 前提检查 | [ModelRunner 状态映射](../../../domains/pypto-serving-design/model-integration/model-runner.md) | 所有读写 kernel 的映射覆盖表 |
 | 实施 | [模型 ABI](../../../domains/pypto-serving-design/model-integration/model-abi.md) | identity map → 置换 → 生命周期迁移 |
 | 验证 | 正式设备验证计划 | 稳态/高 churn、状态隔离、真实路径、资源与 E2E |
-| 回写 | [知识流程](../../../workflow.md) | 场景边界、稳态退化、fallback 与失效条件 |
+| 回写 | [维护说明](../../../docs/architecture.md) | 场景边界、稳态退化、fallback 与失效条件 |
 
 ## 隔离候选顺序
 

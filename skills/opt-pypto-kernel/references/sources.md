@@ -2,7 +2,7 @@
 
 Original collection inspected on 2026-11-16 against historical operator revision `7c8de1d59505e25aa1bf13b3f582aaa9ffe19f59`. The methods and worked lessons are included in this collection. No procedure requires the original notes, a particular workstation directory or a locally installed copy of the source skills. Public documentation and pinned commits provide optional provenance and deeper implementation details; historical measurements have not been rerun here. The additional full performance methodology and the related historical commit evidence were distilled on 2026-11-17.
 
-The source-topic audit is in [coverage.md](coverage.md). The original version did not fully reconcile every long case/scenario topic; the current method-level audit explicitly includes those families and excludes only packaging/installation/search infrastructure from operator methodology. No historical NPU result was independently rerun. The [portable comparison helper](../scripts/compare_results.py) is copied into the collection and uses only the standard library. Old export/install helpers and version-bound repro scripts are not runtime dependencies.
+The source-topic audit is in [coverage.md](coverage.md). The original version did not fully reconcile every long case/scenario topic; the current method-level audit explicitly includes those families and excludes only packaging/installation/search infrastructure from operator methodology. No historical NPU result was independently rerun. The [portable comparison helper](../../../scripts/compare_results.py) lives at the repository root `scripts/` directory and uses only the standard library. Old export/install helpers and version-bound repro scripts are not runtime dependencies.
 
 ## Coverage of the source families
 

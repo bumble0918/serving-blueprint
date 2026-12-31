@@ -42,6 +42,19 @@ class Request:
 }
 ```
 
+## 输出预算和上下文边界
+
+服务需要区分请求声明的输出预算和服务实际采用的输出预算：
+
+```text
+requested_output = max_completion_tokens 或 max_tokens
+effective_output = min(requested_output, server_output_cap)
+```
+
+tokenize 和 chat template 完成后，必须先用 `input_tokens + requested_output` 检查模型上下文上限；超出上下文的请求不能因为服务 cap 较小而被静默接受。通过检查后，再将预算裁剪为 `effective_output`，并用裁剪后的值做 KV admission、调度和内部请求状态。
+
+`max_completion_tokens` 与兼容的 `max_tokens` 应映射到同一内部字段，并在服务兼容合同中明确两者同时出现时的优先级或拒绝策略。该策略必须通过行为用例验证，不能由通用 API 层隐式决定。schema 层负责类型和正数校验；上下文检查必须基于格式化后的真实 token 数。工具调用、Thinking 和流式解析不能绕过这条预算链路。
+
 响应需要包含请求身份、选择结果、终止原因和可选 usage。模型名称属于服务路由信息，不能替代服务内部的模型版本身份。
 
 ```json
@@ -64,6 +77,14 @@ class Request:
 ```
 
 流式接口可以使用 SSE。每个 data event 只携带自上一个事件之后确认的增量，终止时发送带有 `finish_reason` 的事件，再发送协议约定的结束标记。服务必须在客户端断开后停止继续积累输出，并进入取消处理。
+
+## Tool Calling 和协议兼容
+
+Chat 服务如果支持工具调用，需要把工具定义、工具选择、assistant 工具调用历史和 `role=tool` 结果映射到同一份内部请求。普通响应使用 `message.tool_calls`，流式响应使用 `delta.tool_calls`。完整工具调用使用稳定的调用 ID、JSON 字符串参数和明确的 `finish_reason`。
+
+工具调用的特殊 token、chat template、参数 Schema 和流式解析属于模型能力的一部分。服务在能力清单中声明支持的 `tool_choice`、并行调用、Thinking 组合和工具结果续接，客户端兼容层不应隐藏未实现的执行能力。[Tool Calling 和 Agent 请求](tool-calling.md)
+
+OpenAI 兼容层应把未知扩展字段、明确不支持的字段值和 JSON 结构错误分层处理。客户端默认采样参数可以在边界层被接受，内部执行语义需要通过响应、文档和测试明确。Azure deployment 和 Anthropic Messages 等协议适配应复用内部请求对象，并分别验证认证头、模型标识、usage、终止原因和 SSE 事件。
 
 ## 请求接口
 

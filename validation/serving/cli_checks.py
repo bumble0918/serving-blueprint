@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .common import result
+from .metrics_checks import JSON_METRIC_TYPES, REQUIRED_JSON_METRIC_TYPES
 
 
 DEFAULT_FLAGS = (
@@ -94,6 +95,52 @@ def check_manifest(manifest: dict[str, Any], service_root: Path) -> list[dict[st
     if endpoints is not None and not isinstance(endpoints, dict):
         return [result("manifest.endpoints", "service-manifest", "failed",
                         error="service.endpoints must be a mapping")]
+    metrics_format = service.get("metrics_format", "prometheus")
+    if metrics_format not in ("prometheus", "json"):
+        return [result("manifest.metrics_format", "service-manifest", "failed",
+                        error="service.metrics_format must be prometheus or json")]
+    if metrics_format == "json":
+        paths = service.get("metrics_paths")
+        metric_types = service.get("metrics_types")
+        if not isinstance(paths, dict) or not paths:
+            return [result("manifest.metrics_paths", "service-manifest", "failed",
+                            error="JSON metrics require service.metrics_paths")]
+        if not isinstance(metric_types, dict):
+            return [result("manifest.metrics_types", "service-manifest", "failed",
+                            error="JSON metrics require service.metrics_types")]
+        required_paths = {"prompt_tokens", "generation_tokens", "ttft", "tpot"}
+        missing_paths = sorted(required_paths - set(paths))
+        if missing_paths:
+            return [result("manifest.metrics_paths", "service-manifest", "failed",
+                            error=f"JSON metrics are missing semantic paths: {missing_paths}")]
+        missing_types = sorted(required_paths - set(metric_types))
+        if missing_types:
+            return [result("manifest.metrics_types", "service-manifest", "failed",
+                            error=f"JSON metrics are missing semantic types: {missing_types}")]
+        invalid_types = {
+            name: value for name, value in metric_types.items()
+            if value not in JSON_METRIC_TYPES
+        }
+        if invalid_types:
+            return [result("manifest.metrics_types", "service-manifest", "failed",
+                            error=f"JSON metrics have invalid types: {invalid_types}")]
+        wrong_types = {
+            name: (metric_types[name], expected)
+            for name, expected in REQUIRED_JSON_METRIC_TYPES.items()
+            if metric_types.get(name) != expected
+        }
+        if wrong_types:
+            return [result("manifest.metrics_types", "service-manifest", "failed",
+                            error=f"JSON metrics have incompatible semantic types: {wrong_types}")]
+        if set(paths) != set(metric_types):
+            return [result("manifest.metrics_types", "service-manifest", "failed",
+                            error="service.metrics_paths and metrics_types must declare the same names")]
+        path_re = re.compile(r"^[^.]+(?:\.[^.]+)*$")
+        if any(not isinstance(name, str) or not name or not isinstance(path, str) or
+               not path or not path_re.fullmatch(path)
+               for name, path in paths.items()):
+            return [result("manifest.metrics_paths", "service-manifest", "failed",
+                            error="service.metrics_paths must map names to nonempty dot paths")]
     return [result(
         "manifest.command",
         "service-manifest",

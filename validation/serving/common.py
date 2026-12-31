@@ -62,3 +62,23 @@ def trace_events(path: Path) -> list[dict[str, Any]]:
     if not isinstance(events, list):
         raise ValueError("trace must contain traceEvents")
     return [event for event in events if isinstance(event, dict)]
+
+
+def required_serving_probes(required: set[str], metrics_format: str) -> set[str]:
+    if metrics_format not in ("prometheus", "json"):
+        raise ValueError(f"unsupported metrics format: {metrics_format}")
+    probes = {"manifest.command", "manifest.features", "cli.required_flags",
+              "runtime.start", "runtime.shutdown"}
+    for feature, feature_probes in (
+        ("http", {"http.health", "http.models", "http.chat_completion"}),
+        ("sse", {"http.sse"}),
+    ):
+        if feature in required:
+            probes.update(feature_probes)
+    if "ttft-tpot-observability" in required:
+        probes.update(
+            {"metrics.endpoint", "metrics.json.fields", "metrics.json.deltas"}
+            if metrics_format == "json"
+            else {"metrics.endpoint", "metrics.families", "metrics.deltas"}
+        )
+    return probes

@@ -1,7 +1,32 @@
-# Serving Blueprint 使用规则
+# Serving Blueprint — Agent Guide
 
-先读根目录 `workflow.md`、`README.md`、`docs/getting-started.md` 和 `docs/architecture.md`，按目标选择具体场景后，再读取对应 `scenarios/<scenario>/` 下的 `input_spec.yaml`、`goal.md`（如有）和 `workflow.md`。
+**Source precedence**: `target repo latest mainline + actual device/validator outputs` > `this repo's validators and input_spec.yaml` > `prose docs`. When a doc conflicts with mainline code, follow mainline code.
 
-场景用于选择任务入口并定义各自输入与目标；diagnostics 用于整理观测和瓶颈；domains 用于存放优化卡；implementations 用于描述技术实现；workflows 用于串联步骤；validation 用于定义验收；feedback 用于记录单次尝试；experiments 用于沉淀经过整理的案例。
+## Task Routing
 
-根目录 `workflow.md` 引导 Agent 选择对应的场景工作流。按场景工作流读取诊断、领域知识、实现、验证和反馈资料。新增指导时说明适用条件、证据要求和适用范围。
+- `scenarios/model-generation/` — build a standalone serving package from scratch.
+- `scenarios/model-adaption/` — wrap an existing PyPTO model into a standalone serving package (validate with `validation/serving/run_serving_validation.py`; its `input_spec.yaml` omits performance and accuracy, so `validate_delivery.py` does not apply).
+- `scenarios/serving-optimization/` — profile and optimize an existing service.
+- `scenarios/README.md` — all other scenarios.
+
+Read `TASK_INPUT` and only the target scenario's `input_spec.yaml`, `goal.md` (if present), and `workflow.md`, then load only the validator/reference files needed for the current step. Do not preload all `domains/` or `skills/`.
+
+## Runnable Validators (Prefer Cheap Checks First)
+
+- Repo self-check (CPU, seconds, requires `pyyaml`): `python3 -m unittest discover -s tests -v`
+- Serving static/runtime checks: `validation/serving/run_serving_validation.py` (`--static-only` runs in seconds; runtime probes require the target service)
+- Accuracy / clean A/B performance checks: `validation/accuracy/run_accuracy.py`, `validation/performance/compare_performance.py`
+- Standalone delivery gate: `validation/delivery/validate_delivery.py` (currently enforces the 12-file whitelist in `scripts/evidence.py:PRODUCTION_FILES` and requires serving, performance, accuracy, and isolated replay evidence)
+
+See `validation/<subdir>/README.md` or `--help` for CLI flags. Prefer cheap local checks before expensive multi-device runs.
+
+## Boundaries
+
+- Do not modify frozen inputs (`TASK_INPUT`), reference baselines, datasets, or `validation/` to make a check pass.
+- Do not skip required checks, weaken thresholds, or report a partial check as full acceptance; bind final evidence to one artifact identity and state unverified boundaries explicitly.
+- Do not duplicate `scripts/*.py` in subdirectories or leave broken relative Markdown links (enforced by `tests/test_repo_hygiene.py`).
+
+## Tools & Autonomous Loops
+
+- Use installed `hw-native-sys/pypto-skills` plugins for generic collaboration, environment setup, benchmarking, and profiling; fall back to transitional local `skills/` if unavailable. Follow each target repo's own `AGENTS.md` for repo-internal conventions.
+- On compile, accuracy, or performance failures, record the cause and revert or try another hypothesis without waiting for human confirmation. Stop only when the task budget is exhausted or blocked by unrecoverable environment/permission limits, and report verified coverage plus remaining gaps honestly.

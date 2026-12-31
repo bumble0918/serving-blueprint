@@ -72,3 +72,29 @@ features:
       - draft
       - verify
       - accepted
+  tool-calling:
+    behavior_cases:
+      - non_stream_tool_call
+      - stream_tool_call
+      - tool_result_continuation
+      - multi_round_tool_call
+      - multiple_tool_calls
+      - truncated_tool_call
+      - invalid_tool_output
+      - tool_execution_timeout
+      - cancellation_recovery
+      - post_tool_plain_request
+  chat-output-budget:
+    behavior_cases:
+      - chat_output_budget_context
+  protocol-compatibility:
+    behavior_cases:
+      - unknown_extension_fields
+      - unsupported_field_values
+      - legacy_budget_precedence
+  prefix-cache-metrics:
+    behavior_cases:
+      - cold_prefix
+      - warm_prefix
+      - namespace_isolation
+      - token_hit_rate

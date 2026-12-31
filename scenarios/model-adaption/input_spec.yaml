@@ -49,6 +49,7 @@ features:
     - http
     - sse
     - chat-template
+    - chat-output-budget
     - ttft-tpot-observability
     - tensor-parallelism
     - data-parallelism

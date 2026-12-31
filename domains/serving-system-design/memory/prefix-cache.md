@@ -119,6 +119,12 @@ prefix cache 同时受条目上限（Host 快照内存预算）和物理 KV 池�
 
 任何配置是否进入 key，都应根据“它是否可能改变被复用状态”判断，而不是根据参数名字判断。无法证明兼容时，应放弃命中并重新计算。
 
+## 命中率和成本口径
+
+请求级 `cached_tokens / prompt_tokens` 表示当前请求跳过的输入工作。服务进程级命中率应使用参与查找的 prompt token 和实际复用的前缀 token 作为分子分母，并明确重启、模型版本和命名空间边界。缓存条目命中次数不能替代 token 级命中率。
+
+命中率需要与 `prefill_tokens_computed`、snapshot restore、状态复制、KV 页引用和首 token 延迟一起观察。命中只证明索引找到了兼容前缀，不能单独证明恢复成本小于重复 Prefill 成本。[Prefix Cache 命中率和实际收益](../../../experiments/serving/prefix-cache-hit-rate-and-cost.md)
+
 ## 安全和隔离
 
 前缀缓存可能使不同请求共享物理状态。服务必须明确允许的共享边界。需要隔离时，把租户、权限、模型版本或安全域纳入 key，或者完全关闭跨边界复用。
