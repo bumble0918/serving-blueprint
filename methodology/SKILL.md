@@ -22,6 +22,6 @@ Load only the specific file matching the active bottleneck or hardware/runtime q
 | Streaming, TopK & state | [kernel-playbook/05-streaming-reduction-topk-and-state.md](kernel-playbook/05-streaming-reduction-topk-and-state.md) | Designing online softmax, split/merge reductions, exact TopK leaf merging, or recurrent/speculative state chains |
 | Dependencies, capacity & comm | [kernel-playbook/06-dependencies-capacity-and-comm.md](kernel-playbook/06-dependencies-capacity-and-comm.md) | Editing `AUTO` vs explicit deps, ring-heap lifetime, capacity pools, or distributed `defer_wait` protocols |
 | Serving patterns | [serving-patterns/pypto-serving-patterns.md](serving-patterns/pypto-serving-patterns.md) | Applying historical model-integration patterns or avoiding mixed-batch tail, TPOT, `stable-task-args`, and incremental-output traps |
-| Validation & profile checklist | [serving-patterns/validation-and-profile-checklist.md](serving-patterns/validation-and-profile-checklist.md) | Checking the 7 core serving invariants and clean A/B vs diagnostic profiling separation |
+| Validation & profile checklist | [serving-patterns/validation-and-profile-checklist.md](serving-patterns/validation-and-profile-checklist.md) | Checking the 7 core serving invariants, clean A/B vs diagnostic profiling separation, or evaluating opt-in feature A/B win/lose boundaries |
 
 For cross-topology accuracy verification (L1/L2/L3 gates), see `validation/accuracy/layered-precision-verification.md` in the Serving Blueprint repository.

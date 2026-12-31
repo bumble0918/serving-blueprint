@@ -21,3 +21,14 @@ clean run    (profile & STRACE OFF)                   → formal TTFT / TPOT / I
 - **Evidence states**: `complete` (Host structure, expected ranks, clock domain, identity, and correlation intact — still does not prove device bottleneck or candidate win), `partial` (explicit missing ranks/events), `invalid` (run/clock/unit mismatch), `failed` (start/write/close/merge error).
 - **Retain raw artifacts**: Serving fragments, rank Host STRACE logs, converted swimlanes, merged trace, manifest, source/build/model/weight/runtime identities, rank-to-device map, profile level/window, warmup/workload ID, lost/overflow/exception/flush status, and falsifying checks.
 - **Pre-attribution check**: Same run for serving + native traces, warmup excluded, all expected ranks accounted for, `request → batch → invocation` join verified, mixed batch row map intact, P/D/draft/verify/restore separated, clock domain + units + loss count recorded, Host waits not labeled device compute, all fragments flushed on exit.
+
+## Opt-In Feature A/B Boundary Checklist
+
+When characterizing an optional (opt-in) serving feature's win/lose envelope before merging or recommending it across models, run clean paired A/B on the same stack SHAs, weights, hardware, and topology:
+
+- **Paired workloads**: Cover at least **one target sweet-spot workload** (e.g., [agentx-trace.md](../../validation/performance/serving-benchmark/agentx-trace.md)) **and one non-target neutral/negative workload** (e.g., [cold-prefill.md](../../validation/performance/serving-benchmark/fixed/cold-prefill.md) or [decode-boundaries.md](../../validation/performance/serving-benchmark/fixed/decode-boundaries.md)).
+- **Required dimensions**:
+  1. **Latency & throughput**: Follow [contract.md](../../validation/performance/serving-benchmark/contract.md) and [analysis.md](../../validation/performance/serving-benchmark/analysis.md).
+  2. **Correctness & stability**: Accuracy gate pass plus full-pool cancel/preemption stress (zero errors, zero net cache-block or slot leak).
+  3. **Resource tax & contention**: Extra HBM, host DRAM, CPU usage, and maintenance pause; re-measure combined runs when co-enabled features share a physical resource domain.
+- **Evidence placement**: Keep feature switches, conflicts, resource tax, and current-revision reproduction notes in the feature's owning repo `docs/`; record regressions/conflicts via [negative_boundaries.py](../../validation/negative_boundaries.py); archive cross-revision leaderboards in the external evaluation platform.
