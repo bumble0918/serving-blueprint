@@ -2,7 +2,7 @@
 
 根据 `TASK_INPUT`（由本目录 [input_spec.yaml](input_spec.yaml) 复制并填写的包外输入），准备目标 CANN 与 PyPTO 软件栈，直接复用 `existing_model` 中已有的优化 PyPTO 模型实现，构建一份独立的端到端 PyPTO 推理服务交付包，完成服务合同与真机生成正确性验证并输出离线中文 HTML 报告。
 
-开始前先读取仓库根目录的 `AGENTS.md`、`workflow.md`，以及本场景的 `input_spec.yaml`、`goal.md` 和 [workflow.md](workflow.md)，再按当前阶段读取所需的 skills、domains、diagnostics 和 validation 资料。
+开始前先读取仓库根目录的 `AGENTS.md` 与 `scenarios/README.md`，以及本场景的 `input_spec.yaml`、`goal.md` 和 [workflow.md](workflow.md)，再按当前阶段读取所需的 skills、domains、diagnostics 和 validation 资料。
 
 ## 核心约束
 

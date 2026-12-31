@@ -45,7 +45,7 @@ failure to report and clean up, not an indefinitely loading model.
 
 ## Independent service host adapter
 
-The bundled recorder uses only the standard library. Load it from an external
+The shared recorder (`scripts/trace_recorder.py`) uses only the standard library. Load it from an external
 diagnostic wrapper or implement equivalent opt-in instrumentation inside an
 authorized source edit. A restricted final package must not depend on the skill
 directory. Create recorders after process start; do not share open files/locks
